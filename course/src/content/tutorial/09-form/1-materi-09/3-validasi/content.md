@@ -4,16 +4,16 @@ title: "Validasi form"
 template: baca
 previews: false
 terminal: false
-focus: /project/components/form-pendaftaran.tsx
+focus: /project/app/daftar/form-pendaftaran.tsx
 ---
 
-# Validasi: periksa sebelum dikirim
+# Validasi: periksa isi form sebelum dikirim
 
-Validasi menjawab pertanyaan: "bolehkah data ini dikirim?" Form yang baik memeriksa **sebelum request berangkat** — lebih cepat daripada menunggu server menolaknya.
+Validasi berarti memeriksa apakah isi form sudah sesuai aturan. Contohnya, nama harus berisi minimal 3 karakter. Kita memeriksa isi form sebelum mengirimnya supaya pengguna bisa langsung melihat bagian yang perlu diperbaiki.
 
 ## Periksa setiap kolom, kumpulkan pesannya
 
-Buka `project/components/form-pendaftaran.tsx` — form dengan dua kolom yang masing-masing punya aturan:
+Buka `project/app/daftar/form-pendaftaran.tsx` — form pendaftaran dengan aturan untuk nama dan email:
 
 ```tsx
 const [errors, setErrors] = useState<{ nama?: string; email?: string }>({});
@@ -38,28 +38,30 @@ async function kirim(event: FormEvent<HTMLFormElement>) {
 
 Poinnya:
 
-- Satu fungsi `validasi` memeriksa semua kolom dan mengembalikan objek pesan — `salah.nama`, `salah.email`. Kolom yang lolos tidak ada di objek.
-- `Object.keys(salah).length > 0` artinya "ada pesan error" → `return`, request tidak jadi dikirim.
-- Pesan tampil di bawah kolomnya masing-masing: `{errors.nama && <p>{errors.nama}</p>}` — pengguna tahu persis kolom mana yang salah.
+- Fungsi `validasi` memeriksa nama dan email. Jika ada yang tidak sesuai, fungsi mengembalikan pesan untuk kolom tersebut. Misalnya, `salah.nama` berisi pesan untuk nama.
+- `Object.keys(salah).length > 0` memeriksa apakah ada kolom yang salah. Jika ada, `return` menghentikan fungsi `kirim`, jadi data belum dikirim.
+- Pesan ditampilkan tepat di bawah kolom yang perlu diperbaiki: `{errors.nama && <p>{errors.nama}</p>}`.
 
 ## Validasi bisa di tahap berbeda
 
-- **Saat submit** (contoh di atas) — paling sederhana; pengguna lihat semua kesalahan sekaligus.
-- **Saat mengetik** — periksa di `onChange`; responsif tapi bisa cerewet kalau kolom masih kosong.
-- **Saat keluar dari kolom** (`onBlur`) — jalan tengah yang umum dipakai.
+- **Saat form dikirim** — seperti contoh di atas. Pengguna melihat semua pesan setelah menekan tombol kirim.
+- **Saat mengetik** — periksa isi setiap kali pengguna mengubahnya. Pesan muncul lebih cepat, tetapi bisa muncul saat kolom masih kosong.
+- **Saat pengguna pindah dari kolom** (`onBlur`) — pesan muncul setelah pengguna selesai mengisi kolom dan berpindah ke bagian lain.
 
-Mulai dari "saat submit" dulu — murah dan sudah cukup untuk kebanyakan form.
+Mulai dengan memeriksa isi saat form dikirim. Cara ini paling mudah dibuat dan cukup untuk banyak form.
 
-## Lapis kedua: server tetap memeriksa
+## Server juga harus memeriksa
 
-Ini penting: **validasi di client bisa dilewati orang**. Siapa pun bisa mengirim request langsung ke API tanpa lewat form-mu — misalnya dari terminal. Karena itu API latihan kita tetap memeriksa dan membalas `400` untuk `teks` yang terlalu pendek, walau form sudah divalidasi.
+**Client** adalah browser dan halaman yang sedang dipakai pengguna. Pemeriksaan di client membantu pengguna, tetapi bisa dilewati. Seseorang masih bisa mengirim data langsung ke **server**, komputer yang menerima dan memproses data aplikasi, tanpa memakai form.
 
-Jadi aturan mainnya:
+Karena itu, server juga harus memeriksa data. Pada latihan kita, server membalas dengan kode `400` jika isi `teks` terlalu pendek. Kode `400` berarti server menolak data yang dikirim karena isinya tidak sesuai aturan.
 
-- **Validasi client** → untuk pengalaman: cepat, pesan jelas, tidak membuang request.
-- **Validasi server** → untuk kebenaran: yang terakhir menentukan boleh tidaknya data masuk.
+Jadi, ada dua pemeriksaan:
 
-Bonusnya: saat server membalas `400`, body jawabannya berisi pesan — `{ "error": "teks wajib diisi dan minimal 3 karakter" }`. Kamu bisa membaca pesan itu dan menampilkannya ke pengguna, bukan cuma "gagal":
+- **Pemeriksaan di client** — memberi tahu pengguna dengan cepat apa yang perlu diperbaiki.
+- **Pemeriksaan di server** — memastikan data yang tidak sesuai aturan tidak diterima, meskipun pemeriksaan di browser dilewati.
+
+Saat server membalas `400`, jawabannya bisa berisi alasan penolakan, misalnya `{ "error": "teks wajib diisi dan minimal 3 karakter" }`. Kode berikut membaca alasan itu agar pengguna tahu apa yang perlu diperbaiki:
 
 ```ts
 if (!res.ok) {
@@ -70,13 +72,13 @@ if (!res.ok) {
 
 ## Coba di project-mu
 
-Kirim `form-pendaftaran` dengan nama "ab" — kedua pesan tampil di bawah kolomnya dan request tidak berangkat. Perbaiki nama, kosongkan email — hanya pesan email yang tampil.
+Kirim form dengan nama `ab` dan email kosong. Pesan untuk nama dan email akan muncul di bawah kolom masing-masing. Perbaiki nama, tetapi biarkan email kosong. Sekarang hanya pesan untuk email yang muncul.
 
 ## Ringkasan
 
-- ✅ Satu fungsi `validasi` mengumpulkan pesan per kolom → tampil di bawah kolomnya.
-- ✅ `Object.keys(salah).length > 0` → hentikan submit sebelum request berangkat.
-- ✅ Validasi client untuk pengalaman, validasi server untuk kebenaran — dua-duanya perlu.
-- ✅ Pesan `error` dari jawaban `400` server bisa dibaca dan ditampilkan ke pengguna.
+- ✅ Fungsi `validasi` memeriksa semua kolom dan menyiapkan pesan untuk kolom yang perlu diperbaiki.
+- ✅ Jika ada kesalahan, fungsi `kirim` berhenti dan data tidak dikirim.
+- ✅ Pemeriksaan di browser membantu pengguna; server tetap memeriksa data sebelum menerimanya.
+- ✅ Jika server menolak data dengan kode `400`, halaman bisa menampilkan alasan yang dikirim server.
 
-Selanjutnya quiz, lalu tugas — kamu akan membuat form pendaftaran tulisan dengan validasi di project-mu.
+Aturan dengan `if` ini bekerja. Berikutnya, kita lihat cara menulis aturan form di satu tempat dengan Zod.

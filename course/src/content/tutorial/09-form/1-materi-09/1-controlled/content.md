@@ -4,57 +4,111 @@ title: "Pertemuan 09 — Form dan controlled input"
 template: baca
 previews: false
 terminal: false
-focus: /project/components/kotak-cari.tsx
+focus: /project/app/blog/kotak-cari.tsx
 ---
 
 # Pertemuan 09 — Form dan controlled input
 
-Sebenarnya kamu sudah memakai *controlled input* sejak pertemuan 04 — `TodoForm` dan `KotakCari` memakai pola `value` + `onChange`. Pertemuan ini kita beri nama polanya, lihat alternatifnya, lalu belajar validasi yang layak untuk form sungguhan.
+Di pertemuan 04, kamu sudah memakai pola yang disebut *controlled input*. Artinya, React menyimpan isi input dan menentukan teks yang tampil di kotak. Saat isi kotak berubah, React menyimpan nilai terbaru.
 
-## Dua cara input menyimpan ketikannya
+Sekarang kita bandingkan pola itu dengan cara lain, lalu belajar memeriksa isi form sebelum dikirim.
 
-Di HTML biasa, `<input>` menyimpan ketikannya sendiri — kamu baru membacanya saat perlu. Di React ada dua cara:
+## Dua cara menyimpan isi input
 
-| Cara | Siapa pemegang nilai | Cirinya |
+Di HTML biasa, `<input>` menyimpan teks yang kamu ketik. Kamu bisa membaca atau memakai teks itu saat diperlukan. Di React, ada dua cara mengelola isi input:
+
+| Cara | Siapa yang menyimpan isi input? | Ciri di kode |
 | --- | --- | --- |
-| **Controlled** | State React | `value={teks}` + `onChange` |
-| **Uncontrolled** | Input itu sendiri | `defaultValue`, dibaca saat submit |
+| **Dikendalikan React** (*controlled*) | State React, yaitu nilai yang disimpan React | `value={teks}` + `onChange` |
+| **Dikelola input sendiri** (*uncontrolled*) | Input di browser | `defaultValue`, dibaca saat form dikirim |
 
-## Controlled: state sebagai sumber kebenaran
+Pakai controlled input jika halaman perlu memakai atau mengubah isi kolom saat pengguna sedang mengetik. Contohnya, kotak pencarian yang langsung menyaring daftar.
 
-Buka `project/components/kotak-cari.tsx`:
+Pakai uncontrolled input jika halaman hanya perlu mengambil isi kolom saat form dikirim. Contohnya, form pesan singkat yang tidak perlu menampilkan hasil saat pengguna mengetik.
+
+## Controlled: React menyimpan isi input
+
+Buka `project/app/blog/kotak-cari.tsx` — komponen kotak pencarian yang sama dari pertemuan 04.
+
+Sebelum membaca kode, kenali dua istilah ini:
+
+- **Komponen induk** adalah komponen yang menampilkan komponen lain. Di contoh ini, `DaftarTulisan` adalah komponen induk.
+- **Props** adalah nilai atau fungsi yang dikirim komponen induk ke komponen yang ditampilkan.
+
+Ini kode `KotakCari`:
 
 ```tsx
-const [kata, setKata] = useState("");
-
-<input
-  value={kata}
-  onChange={(event) => setKata(event.target.value)}
-/>
+export default function KotakCari({
+  nilai,
+  saatBerubah,
+}: {
+  nilai: string;
+  saatBerubah: (teks: string) => void;
+}) {
+  return (
+    <input
+      value={nilai}
+      onChange={(e) => saatBerubah(e.target.value)}
+    />
+  );
+}
 ```
 
-Setiap huruf yang diketik → `onChange` → `setKata` → render ulang → `value` diisi dari state. Nilai di layar **selalu sama** dengan isi `kata` — tidak bisa berbeda.
+`KotakCari` menerima isi input lewat props `nilai`. Saat kamu mengetik dan isi kotak berubah, `onChange` menjalankan fungsi `saatBerubah`.
 
-Karena state memegang nilainya, kamu bisa:
+Komponen induk `DaftarTulisan` menyimpan isi pencarian di state, yaitu nilai yang React simpan. Buka `project/app/blog/daftar-tulisan.tsx`:
 
-- membaca `kata` kapan saja tanpa menyentuh DOM — untuk filter, validasi, atau hitungan;
-- mengubahnya dari kode — `setKata("")` mengosongkan kotak setelah submit sukses, seperti di `TodoForm`;
-- mengontrol apa yang boleh diketik — misalnya memaksa huruf kecil.
+```tsx
+const [cari, setCari] = useState("");
 
-Itulah kenapa controlled input adalah cara utama di React: **inputnya menurut pada state**, bukan sebaliknya.
+<KotakCari nilai={cari} saatBerubah={setCari} />
+```
 
-## Harga yang dibayar
+Alurnya seperti ini:
 
-Setiap huruf = satu render ulang. Untuk form kecil tidak terasa — tapi untuk form besar dengan puluhan kolom, controlled input mulai terasa boros. Di situ uncontrolled berguna — kita lihat di lesson berikutnya.
+1. Kamu mengetik satu huruf di kotak.
+2. `onChange` menjalankan `saatBerubah`.
+3. `saatBerubah` memanggil `setCari`, lalu React menyimpan teks terbaru di `cari`.
+4. React memperbarui tampilan. Istilahnya, komponen **dirender ulang** — React membuat tampilan terbaru dari nilai yang tersimpan.
+5. Nilai terbaru dikirim kembali ke `KotakCari` lewat props `nilai`.
+
+Jadi, isi kotak selalu mengikuti nilai `cari` yang disimpan React. Kalau `cari` berubah, teks di kotak juga ikut berubah.
+
+Karena React menyimpan isinya, komponen lain bisa memakai `cari` kapan saja. Contohnya, `DaftarTulisan` memakai teks itu untuk memilih tulisan yang cocok. Kode juga bisa mengganti isinya, misalnya `setCari("")` untuk mengosongkan kotak.
+
+Itulah controlled input: **React menyimpan isi input dan mengirimkan nilai yang harus tampil**.
+
+## Dampaknya
+
+Setiap kali isi input berubah, React memperbarui tampilan. Untuk form kecil, biasanya tidak terasa. Kalau form punya banyak kolom, banyak perubahan dapat membuat React lebih sering memperbarui tampilan. Di lesson berikutnya, kita lihat cara yang tidak menyimpan setiap perubahan di state React.
+
+## Buktikan di console
+
+**Console** adalah bagian di alat pengembang browser yang menampilkan pesan dari kode. Tambahkan baris ini di dalam `DaftarTulisan`, sebelum `return`:
+
+```tsx
+console.log("Isi pencarian:", JSON.stringify(cari));
+```
+
+Buka console, lalu ketik `bel` satu huruf demi satu huruf. Console menampilkan nilai pencarian yang berubah. Ini contoh sebagian hasilnya:
+
+```text
+Isi pencarian: ""
+Isi pencarian: "b"
+Isi pencarian: "be"
+Isi pencarian: "bel"
+```
+
+Baris `""` menunjukkan nilai awal yang masih kosong. Setelah itu, setiap huruf yang kamu ketik mengubah nilai di state. Saat mode pengembangan aktif, React mungkin menampilkan nilai yang sama lebih dari sekali.
 
 ## Coba di project-mu
 
-Pasang `KotakCari` lalu tambahkan `<p>{kata}</p>` di bawah inputnya. Setiap huruf yang kamu ketik langsung tercetak di bawahnya — tanpa tombol apa pun. Itu bukti state selalu sinkron dengan input.
+Di `daftar-tulisan.tsx`, tambahkan `<p>{cari}</p>` di bawah `<KotakCari />`. Teks yang kamu ketik akan muncul di bawah kotak. Ini menunjukkan komponen membaca nilai pencarian yang sama dengan nilai di input.
 
 ## Ringkasan
 
-- ✅ Controlled input: `value` diisi dari state, `onChange` memperbarui state — state adalah sumber kebenaran.
-- ✅ Uncontrolled input: `defaultValue`, input menyimpan nilainya sendiri sampai dibaca.
-- ✅ Controlled dipakai saat nilai harus dipakai langsung — filter, validasi, atau reset setelah submit.
+- ✅ Controlled input: React menyimpan isi input. `value` menampilkan nilai dari React, dan `onChange` memberi tahu React saat isinya berubah.
+- ✅ Uncontrolled input: input menyimpan isinya sendiri. React membacanya saat diperlukan, misalnya saat form dikirim.
+- ✅ Controlled berguna saat nilai perlu dipakai langsung, misalnya untuk mencari tulisan atau memeriksa isi form.
 
-Berikutnya kita lihat cara uncontrolled — dan kapan memilihnya.
+Berikutnya, kita lihat cara kerja uncontrolled input dan kapan cara itu berguna.

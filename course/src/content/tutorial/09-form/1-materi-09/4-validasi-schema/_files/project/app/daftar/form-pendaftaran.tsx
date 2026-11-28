@@ -1,26 +1,27 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { schemaPendaftaran } from "@/lib/schema-pendaftaran";
 
 export default function FormPendaftaran() {
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
-  const [errors, setErrors] = useState<{ nama?: string; email?: string }>({});
+  const [errors, setErrors] = useState<{
+    nama?: string[];
+    email?: string[];
+  }>({});
   const [terkirim, setTerkirim] = useState(false);
-
-  function validasi(nama: string, email: string) {
-    const salah: { nama?: string; email?: string } = {};
-    if (nama.trim().length < 3) salah.nama = "Nama minimal 3 karakter";
-    if (!email.includes("@")) salah.email = "Email harus berisi @";
-    return salah;
-  }
 
   async function kirim(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const salah = validasi(nama, email);
-    setErrors(salah);
-    if (Object.keys(salah).length > 0) return;
+    const hasil = schemaPendaftaran.safeParse({ nama, email });
+    if (!hasil.success) {
+      setErrors(hasil.error.flatten().fieldErrors);
+      return;
+    }
+
+    setErrors({});
 
     // Di sini data dikirim ke server — contoh ini cukup menandai terkirim.
     setTerkirim(true);
@@ -31,15 +32,16 @@ export default function FormPendaftaran() {
   }
 
   return (
-    <form onSubmit={kirim} noValidate>
+    <form onSubmit={kirim} noValidate className="flex flex-col gap-3">
       <div>
         <label htmlFor="nama">Nama</label>
         <input
           id="nama"
           value={nama}
           onChange={(event) => setNama(event.target.value)}
+          className="w-full rounded-lg border px-4 py-2"
         />
-        {errors.nama && <p style={{ color: "#be123c" }}>{errors.nama}</p>}
+        {errors.nama && <p className="text-sm text-rose-700">{errors.nama[0]}</p>}
       </div>
       <div>
         <label htmlFor="email">Email</label>
@@ -48,10 +50,15 @@ export default function FormPendaftaran() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          className="w-full rounded-lg border px-4 py-2"
         />
-        {errors.email && <p style={{ color: "#be123c" }}>{errors.email}</p>}
+        {errors.email && (
+          <p className="text-sm text-rose-700">{errors.email[0]}</p>
+        )}
       </div>
-      <button type="submit">Daftar</button>
+      <button type="submit" className="rounded-lg border px-4 py-2">
+        Daftar
+      </button>
     </form>
   );
 }
