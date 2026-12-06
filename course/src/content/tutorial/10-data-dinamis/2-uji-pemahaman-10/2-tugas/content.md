@@ -9,7 +9,7 @@ editor: false
 
 # Tugas: pencarian, filter, dan pagination
 
-Lanjutkan **project yang sama** dari pertemuan 01 sampai 09. Jangan memulai project baru.
+Lanjutkan **project yang sama** dari pertemuan 01 sampai 09. Jangan memulai project baru. Pakai `owner` dengan nama unikmu seperti pertemuan sebelumnya — jangan `nami` atau `demo`, karena nama yang sama berarti laci yang sama.
 
 ## Fitur yang perlu dibuat
 
@@ -26,7 +26,7 @@ Perbarui halaman Todo yang sudah kamu buat. Gunakan server untuk menjalankan pen
 
 - Ketik kata di kotak pencarian. Setelah kamu berhenti mengetik, URL permintaan memuat `q=...`. Periksa tab Network untuk memastikan aplikasi tidak mengirim satu permintaan untuk setiap huruf.
 - Pilih "Belum selesai". URL permintaan memuat `status=false`.
-- Dengan `limit=5` dan 12 tugas awal, tersedia 3 halaman. Tombol "Berikutnya" aktif sampai halaman terakhir, lalu menjadi nonaktif.
+- Tambahkan tugas sampai daftarmu lebih dari 10 item. Dengan `limit=5`, daftar dibagi menjadi tiga halaman atau lebih. Tombol "Berikutnya" aktif sampai halaman terakhir, lalu menjadi nonaktif.
 - Saat berada di halaman 3, ganti filter. Daftar kembali ke halaman 1.
 - Cari kata yang tidak ada. Pesan "Tidak ada tugas yang cocok" tampil dan nilai `total` menjadi 0.
 

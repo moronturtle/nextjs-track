@@ -17,8 +17,8 @@ di `.data/todos.json` sehingga semua endpoint tetap bisa dicoba.
 
 | Method   | Alamat                                                         | Keterangan                                                                     |
 | -------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET`    | `/api/todos?owner=<nama>`                                      | Daftar todo. Owner baru otomatis mendapat data awal.                           |
-| `GET`    | `/api/todos?owner=<nama>&page=1&limit=5&q=<kata>&status=belum` | Pagination, pencarian, dan filter status.                                      |
+| `GET`    | `/api/todos?owner=<nama>`                                      | Daftar todo. Owner baru memulai dengan daftar kosong.                           |
+| `GET`    | `/api/todos?owner=<nama>&page=1&limit=5&q=<kata>&status=<true|false>` | Pagination, pencarian, dan filter status.                                      |
 | `POST`   | `/api/todos?owner=<nama>`                                      | Tambah todo. Body: `{"teks": "..."}` (minimal 3 karakter).                     |
 | `PATCH`  | `/api/todos/<id>?owner=<nama>`                                 | Edit sebagian field: `teks`, `selesai`, atau keduanya.                         |
 | `PUT`    | `/api/todos/<id>?owner=<nama>`                                 | Ganti seluruh field yang dapat diedit. Body wajib berisi `teks` dan `selesai`. |

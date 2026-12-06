@@ -1,13 +1,11 @@
-import { TODO_AWAL } from "./data";
 import { bacaTodos, simpanTodos } from "./db";
 import type { DaftarTodos, StatusTodo, Todo } from "./types";
 
-// Owner baru langsung mendapat data awal supaya GET pertama tidak kosong.
+// Owner baru memulai dengan daftar kosong — isinya hanya Todo yang dibuat
+// oleh pemilik nama itu sendiri.
 export async function ambilTodos(owner: string): Promise<Todo[]> {
   const ada = await bacaTodos(owner);
-  if (ada !== null) return ada;
-  await simpanTodos(owner, TODO_AWAL);
-  return TODO_AWAL;
+  return ada ?? [];
 }
 
 export async function daftarTodos(

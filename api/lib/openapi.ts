@@ -71,7 +71,8 @@ export const spesifikasiOpenApi = {
       get: {
         summary: "Daftar todo",
         description:
-          "Mengambil daftar todo milik owner. Mendukung pagination, pencarian, dan filter status.",
+          "Mengambil daftar todo milik owner. Mendukung pagination, pencarian, dan filter status. " +
+          "Owner baru memulai dengan daftar kosong — isinya hanya todo yang dibuat oleh pemilik nama itu.",
         parameters: [
           { $ref: "#/components/parameters/owner" },
           {

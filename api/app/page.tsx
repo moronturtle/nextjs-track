@@ -46,8 +46,10 @@ export default function Beranda() {
       <h1 style={{ marginBottom: "0.5rem" }}>API Latihan Todo</h1>
       <p style={{ color: "#555", marginTop: 0 }}>
         Backend latihan untuk materi pertemuan 07–13. Tambahkan{" "}
-        <code>?owner=nama</code> untuk memilih daftar Todo. Request yang gagal
-        mengembalikan status HTTP dan pesan error dalam format JSON.
+        <code>?owner=nama</code> untuk memilih daftar Todo — owner baru memulai
+        dengan daftar kosong, jadi isinya hanya Todo yang dibuat oleh pemilik
+        nama itu. Request yang gagal mengembalikan status HTTP dan pesan error
+        dalam format JSON.
       </p>
 
       <ul style={{ listStyle: "none", padding: 0, marginTop: "2rem" }}>

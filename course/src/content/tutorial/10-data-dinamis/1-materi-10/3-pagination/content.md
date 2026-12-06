@@ -72,7 +72,7 @@ Jika permintaan meminta halaman yang sudah tidak tersedia, API mengembalikan hal
 
 ## Coba di project-mu
 
-Data awal berisi 12 tugas dan batas setiap halaman adalah 5. Artinya, hasil dibagi menjadi tiga halaman.
+Laci `demo` berisi 12 tugas dan batas setiap halaman adalah 5. Artinya, hasil dibagi menjadi tiga halaman. Kalau daftarmu sendiri masih sedikit, tambahkan beberapa tugas dulu supaya perpindahan halaman terlihat.
 
 Tekan "Berikutnya" dan periksa tab Network. URL memuat `page=2&limit=5`, lalu daftar menampilkan tugas pada halaman kedua. Pilih filter status; halaman kembali ke 1.
 

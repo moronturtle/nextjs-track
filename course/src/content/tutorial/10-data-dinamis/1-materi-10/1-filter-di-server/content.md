@@ -44,7 +44,7 @@ API `GET /api/todos` menerima beberapa parameter query:
 | `page` | memilih nomor halaman | `?page=2` |
 | `limit` | membatasi jumlah tugas per halaman | `?limit=5` |
 
-Parameter tersebut dapat digabungkan. Untuk contoh ini, kita memakai `owner=demo`. Jika owner belum memiliki data, API mengisinya dengan data awal. Salah satu tugas awal adalah "Belajar dasar fetch" dengan `selesai: true`.
+Parameter tersebut dapat digabungkan. Untuk contoh ini, kita memakai `owner=demo` — laci yang sudah berisi tugas contoh, termasuk "Belajar dasar fetch" dengan `selesai: true`. Owner yang belum pernah dipakai memulai dengan daftar kosong; tugas di dalamnya hanya yang dibuat oleh pemilik nama itu. Di project-mu, pakai namamu sendiri seperti di pertemuan sebelumnya.
 
 ```text
 GET /api/todos?owner=demo&q=belajar&status=true&page=1&limit=5
@@ -56,7 +56,7 @@ URL itu meminta server mencari tugas milik `demo` yang teksnya memuat "belajar" 
 
 ## Respons dari server
 
-Dengan data awal API, respons untuk URL di atas berisi satu tugas yang cocok:
+Dengan isi laci `demo` saat ini, respons untuk URL di atas berisi satu tugas yang cocok:
 
 ```json
 {
