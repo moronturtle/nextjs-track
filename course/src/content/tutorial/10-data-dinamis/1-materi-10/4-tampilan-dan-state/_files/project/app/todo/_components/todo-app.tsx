@@ -10,6 +10,8 @@ import TodoCardList from "./todo-card-list";
 import TodoPagination from "./todo-pagination";
 import TodoTable from "./todo-table";
 
+const PILIHAN_LIMIT = [2, 5, 10, 20, 50];
+
 export default function TodoApp() {
   const {
     todos,
@@ -23,6 +25,8 @@ export default function TodoApp() {
     page,
     totalHalaman,
     setPage,
+    limit,
+    setLimit,
     segarkan,
     tambahTodo,
     ubahSelesai,
@@ -54,31 +58,44 @@ export default function TodoApp() {
             placeholder="Cari tugas..."
           />
         </label>
-        <button className={styles.secondaryButton} type="button" onClick={segarkan}>
-          Muat ulang
-        </button>
       </div>
 
       <TodoFilter pilihan={status} saatPilih={setStatus} />
 
-      <div className={styles.listOptions} role="group" aria-label="Bentuk daftar">
-        <span className={styles.optionLabel}>Tampilan</span>
-        <button
-          className={`${styles.filter} ${bentukDaftar === "kartu" ? styles.filterActive : ""}`}
-          type="button"
-          aria-pressed={bentukDaftar === "kartu"}
-          onClick={() => setBentukDaftar("kartu")}
-        >
-          Kartu
-        </button>
-        <button
-          className={`${styles.filter} ${bentukDaftar === "tabel" ? styles.filterActive : ""}`}
-          type="button"
-          aria-pressed={bentukDaftar === "tabel"}
-          onClick={() => setBentukDaftar("tabel")}
-        >
-          Tabel
-        </button>
+      <div className={styles.listOptions}>
+        <div className={styles.optionGroup} role="group" aria-label="Bentuk daftar">
+          <span className={styles.optionLabel}>Tampilan</span>
+          <button
+            className={`${styles.filter} ${bentukDaftar === "kartu" ? styles.filterActive : ""}`}
+            type="button"
+            aria-pressed={bentukDaftar === "kartu"}
+            onClick={() => setBentukDaftar("kartu")}
+          >
+            Kartu
+          </button>
+          <button
+            className={`${styles.filter} ${bentukDaftar === "tabel" ? styles.filterActive : ""}`}
+            type="button"
+            aria-pressed={bentukDaftar === "tabel"}
+            onClick={() => setBentukDaftar("tabel")}
+          >
+            Tabel
+          </button>
+        </div>
+        <div className={styles.optionGroup} role="group" aria-label="Jumlah tugas per halaman">
+          <span className={styles.optionLabel}>Tugas per halaman</span>
+          <select
+            className={styles.select}
+            value={limit}
+            onChange={(event) => setLimit(Number(event.target.value))}
+          >
+            {PILIHAN_LIMIT.map((jumlah) => (
+              <option key={jumlah} value={jumlah}>
+                {jumlah}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <p className={styles.resultMeta} aria-live="polite">

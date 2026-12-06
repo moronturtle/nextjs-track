@@ -25,6 +25,13 @@
   padding: 0.7rem 0.85rem;
 }
 
+.select {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.625rem;
+  padding: 0.55rem 0.85rem;
+  background: white;
+}
+
 .button {
   border: 0;
   border-radius: 0.625rem;
@@ -410,6 +417,14 @@
   min-height: 4.5rem;
   margin-top: 1rem;
   padding: 0.75rem 0;
+}
+
+/* Area gulir "Daftar": daftar punya scroll sendiri supaya penanda
+   awalnya tersembunyi dan baru memuat saat digulir ke bawah. */
+.scrollArea {
+  max-height: 18rem;
+  overflow-y: auto;
+  padding-right: 0.35rem;
 }
 
 .actionError {

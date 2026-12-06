@@ -29,6 +29,8 @@ type TodoContextValue = {
   setQ: (kata: string) => void;
   setStatus: (pilihan: FilterTodo) => void;
   setPage: (halaman: number) => void;
+  limit: number;
+  setLimit: (jumlah: number) => void;
   tambahTodo: (teks: string) => Promise<void>;
   ubahSelesai: (id: number) => Promise<void>;
   hapusTodo: (id: number) => Promise<void>;
@@ -45,6 +47,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<FilterTodo>("semua");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(ITEM_PER_HALAMAN);
 
   const muat = useCallback(async () => {
     setSedangMemuat(true);
@@ -54,7 +57,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         q,
         status,
         page,
-        limit: ITEM_PER_HALAMAN,
+        limit,
       });
       setTodos(data.todos);
       setTotal(data.total);
@@ -65,8 +68,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     } finally {
       setSedangMemuat(false);
     }
-  }, [q, status, page]);
+  }, [q, status, page, limit]);
 
+  // Perubahan q, status, page, atau limit sama-sama lewat satu debounce —
+  // muat dijadwalkan 300 ms setelah perubahan terakhir.
   useEffect(() => {
     const muatDenganJeda = debounce(muat, 300);
     muatDenganJeda();
@@ -82,6 +87,12 @@ export function TodoProvider({ children }: { children: ReactNode }) {
 
   const pilihStatus = useCallback((pilihan: FilterTodo) => {
     setStatus(pilihan);
+    setPage(1);
+  }, []);
+
+  // Mengganti jumlah per halaman juga mengembalikan ke halaman 1.
+  const pilihLimit = useCallback((jumlah: number) => {
+    setLimit(jumlah);
     setPage(1);
   }, []);
 
@@ -124,6 +135,8 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       setQ: cari,
       setStatus: pilihStatus,
       setPage,
+      limit,
+      setLimit: pilihLimit,
       tambahTodo,
       ubahSelesai,
       hapusTodo,
@@ -139,6 +152,8 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       page,
       cari,
       pilihStatus,
+      limit,
+      pilihLimit,
       tambahTodo,
       ubahSelesai,
       hapusTodo,

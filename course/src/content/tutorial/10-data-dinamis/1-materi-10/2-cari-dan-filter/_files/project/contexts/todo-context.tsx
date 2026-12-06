@@ -54,6 +54,8 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     }
   }, [q, status]);
 
+  // q dan status sama-sama lewat satu debounce — perubahan apa pun
+  // menjadwalkan muat 300 ms setelah perubahan terakhir.
   useEffect(() => {
     const muatDenganJeda = debounce(muat, 300);
     muatDenganJeda();
@@ -100,7 +102,17 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       ubahSelesai,
       hapusTodo,
     }),
-    [todos, total, sedangMemuat, error, q, status, tambahTodo, ubahSelesai, hapusTodo],
+    [
+      todos,
+      total,
+      sedangMemuat,
+      error,
+      q,
+      status,
+      tambahTodo,
+      ubahSelesai,
+      hapusTodo,
+    ],
   );
 
   return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;

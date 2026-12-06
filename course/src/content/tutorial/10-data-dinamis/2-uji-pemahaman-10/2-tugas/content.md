@@ -18,7 +18,7 @@ Perbarui halaman Todo yang sudah kamu buat. Gunakan server untuk menjalankan pen
 - `bacaTodos` di `lib/todo-api.ts` menerima `q`, `status`, `page`, dan `limit`, lalu menyusunnya dengan `URLSearchParams` seperti di materi.
 - `TodoProvider` menyimpan `q`, `status`, `page`, serta `total` dan `totalHalaman` dari respons server. Saat parameter berubah, fungsi `muat` meminta data dengan nilai terbaru. Terapkan debounce 300 ms pada pencarian.
 - Kotak pencarian memperbarui `q`, tombol filter memperbarui `status`, dan komponen `TodoPagination` memperbarui `page`.
-- `setQ`/`setStatus` mengembalikan `page` ke 1.
+- Mengganti pencarian atau filter mengembalikan `page` ke 1.
 - Setelah Todo berhasil ditambah, dicentang, atau dihapus, panggil `muat()` untuk meminta daftar terbaru.
 - Jika pencarian tidak menemukan tugas, tampilkan pesan "Tidak ada tugas yang cocok."
 

@@ -32,7 +32,7 @@ Contohnya, `/api/todos/123` meminta Todo nomor 123, sedangkan `/api/todos/456` m
 
 Dalam pertemuan ini, kita menambah query `q`, `status`, `page`, dan `limit` agar daftar dapat dicari, difilter, dan dibagi per halaman.
 
-## Server menyaring sebelum mengirim
+## Server memfilter sebelum mengirim
 
 API `GET /api/todos` menerima beberapa parameter query:
 
@@ -50,7 +50,7 @@ Parameter tersebut dapat digabungkan. Untuk contoh ini, kita memakai `owner=demo
 GET /api/todos?owner=demo&q=belajar&status=true&page=1&limit=5
 ```
 
-URL itu meminta server mencari tugas milik `demo` yang teksnya memuat "belajar" dan memiliki `selesai: true`. Server menyaring data lebih dulu, lalu mengirim hasil halaman pertama dengan batas lima tugas.
+URL itu meminta server mencari tugas milik `demo` yang teksnya memuat "belajar" dan memiliki `selesai: true`. Server memfilter data lebih dulu, lalu mengirim hasil halaman pertama dengan batas lima tugas.
 
 `GET` adalah metode untuk meminta data tanpa mengubahnya. Tanda `?` memulai query parameter, sedangkan `&` memisahkan satu query parameter dari yang lain.
 
@@ -108,12 +108,16 @@ export async function bacaTodos(
 
 ## Filter di browser atau di server?
 
-| Situasi | Pilihan |
-| --- | --- |
-| Daftar kecil sudah dimuat ke browser | Saring di browser dengan `useMemo` |
-| Daftar besar atau memakai pencarian dan halaman | Minta server menyaring |
+Memfilter daftar bisa dilakukan di dua tempat. Keduanya benar — yang menentukan adalah di mana datanya berada:
 
-Kedua cara tersebut tetap berguna. Pada pertemuan ini, kita meminta server menyaring daftar agar browser hanya menerima tugas yang sesuai dengan pencarian dan filter.
+| Kondisi data | Difilter di mana |
+| --- | --- |
+| Semua data sudah terkirim ke browser dan jumlahnya sedikit | Di browser dengan `useMemo` — tidak perlu meminta server lagi |
+| Data banyak sehingga dikirim per halaman | Di server — browser hanya memegang sebagian data, jadi hasil filter di browser tidak lengkap |
+
+Kenapa data banyak tidak bisa difilter di browser? Karena browser cuma memegang satu halaman — misalnya 5 dari 200 tugas. Memfilter 5 tugas itu tidak akan menemukan tugas di halaman lain. Kalau server yang memfilter, pencarian mencakup semua 200 tugas.
+
+Pada pertemuan ini datanya di server, jadi kita meminta server memfilter daftar agar browser hanya menerima tugas yang sesuai dengan pencarian dan filter.
 
 ## Coba di project-mu
 
@@ -124,7 +128,7 @@ Ketik kata `fetch` di kotak pencarian, lalu periksa tab Network. URL permintaan 
 ## Ringkasan
 
 - ✅ Parameter query memberi tahu server kata, status, dan halaman yang diminta.
-- ✅ Server menyaring data sebelum mengirim daftar ke browser.
+- ✅ Server memfilter data sebelum mengirim daftar ke browser.
 - ✅ `total` menunjukkan jumlah hasil, sedangkan `totalHalaman` menunjukkan jumlah halaman.
 - ✅ `URLSearchParams` menyusun query parameter dengan aman.
 

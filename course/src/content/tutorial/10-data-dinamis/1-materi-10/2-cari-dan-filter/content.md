@@ -34,19 +34,18 @@ const muat = useCallback(async () => {
 }, [q, status]);
 ```
 
-Urutannya seperti ini:
+Kotak pencarian dan tombol filter tidak meminta data sendiri — mereka cukup mengubah `q` atau `status`. Urutannya seperti ini:
 
-1. Kamu mengetik di kotak pencarian → `setQ` menyimpan kata yang baru.
+1. Kamu mengetik di kotak pencarian → `setQ` menyimpan huruf terbaru. Klik tombol filter → `setStatus` menyimpan pilihan terbaru.
 2. `q` atau `status` berubah → daftar dependency `[q, status]` membuat React memperbarui fungsi `muat` dengan nilai terbaru.
-3. Saat `muat` berubah, React menjalankan `useEffect` lagi dan menjadwalkan pemanggilan setelah jeda 300 milidetik.
-4. Jika tidak ada perubahan baru selama jeda, `muat` meminta data dari server.
-5. `muat` menyimpan daftar Todo dan jumlah hasil dari respons server ke state.
+3. `muat` berubah → `useEffect` menjadwalkannya lewat `debounce` — permintaan baru dikirim 300 milidetik setelah perubahan terakhir.
+4. `muat` menyimpan daftar Todo dan jumlah hasil dari respons server ke state.
 
 `Context` menyediakan `q` dan `status` untuk kotak pencarian dan daftar. Dengan begitu, keduanya memakai nilai yang sama tanpa meneruskan props lewat komponen perantara.
 
 ## Gunakan debounce pada pencarian
 
-Setiap huruf yang kamu ketik mengubah nilai `q`. Jika aplikasi langsung meminta data pada setiap perubahan, satu kata pencarian bisa menghasilkan banyak permintaan ke server.
+Setiap huruf yang kamu ketik mengubah nilai `q`. Jika setiap huruf langsung meminta data, satu kata pencarian bisa menghasilkan banyak permintaan ke server.
 
 **Debounce** menunggu sampai tidak ada perubahan selama waktu tertentu sebelum menjalankan fungsi. Jika ada perubahan baru sebelum jeda habis, jadwal sebelumnya dibatalkan dan hitungan waktunya dimulai lagi.
 
@@ -70,7 +69,7 @@ kirimPencarian.flush(); // menjalankan callback sekarang, tanpa menunggu jeda
 
 Di dalamnya, `debounce` memakai `setTimeout` untuk membuat jadwal dan `clearTimeout` untuk membatalkannya. Tipe `Args` menjaga agar fungsi hasil debounce menerima argumen yang sama dengan callback. Pada contoh di atas, argumennya tetap berupa `kata` bertipe `string`.
 
-`kirimPencarian` hanya contoh untuk membaca API helper. Di project Todo, fungsi yang dibungkus bukan `kirimPencarian`, melainkan `muat` di `project/contexts/todo-context.tsx` — fungsi yang meminta daftar Todo dari server. Di dalam `muat`, baris `api.bacaTodos(OWNER, { q, status })` memanggil fungsi di `lib/todo-api.ts`. Fungsi itu menyusun URL, lalu memakai `fetch` untuk meminta data dari server.
+`kirimPencarian` hanya contoh untuk membaca API helper. Di project Todo, yang dibungkus `debounce` adalah `muat` itu sendiri — di `project/contexts/todo-context.tsx`. Karena `q` dan `status` sama-sama ada di dependency `muat`, mengetik dan klik filter lewat jalur yang sama: perubahan apa pun menjadwalkan `muat`, dan jadwal lama dibatalkan kalau ada perubahan baru sebelum 300 milidetik habis.
 
 ```tsx
 import { debounce } from "@/lib/debounce";
@@ -82,9 +81,9 @@ useEffect(() => {
 }, [muat]);
 ```
 
-- `debounce(muat, 300)` membuat fungsi pencarian yang menunggu 300 milidetik.
-- `muatDenganJeda()` menjadwalkan pemanggilan `muat`.
-- `return muatDenganJeda.cancel` membatalkan jadwal lama saat `q` atau `status` berubah lagi. React lalu menjadwalkan pemanggilan baru dengan nilai terbaru.
+- `debounce(muat, 300)` membuat fungsi baru yang menjalankan `muat` 300 milidetik setelah dipanggil terakhir.
+- `muatDenganJeda()` menjadwalkan pemanggilan setiap kali `muat` berubah — yaitu setiap kali `q` atau `status` berubah.
+- `return muatDenganJeda.cancel` membatalkan jadwal lama sebelum React menjadwalkan yang baru. Ini yang membuat ketikan cepat hanya menghasilkan satu permintaan — dengan `q` terbaru.
 
 :::warning {title="Buat debounce di dalam useEffect atau useMemo"}
 `debounce` menyimpan timer di variabel miliknya sendiri. Jangan menulis `const cari = debounce(...)` langsung di dalam fungsi komponen karena setiap render akan membuat fungsi dan timer baru. Buat fungsi debounce di dalam `useEffect` seperti contoh, atau di `useMemo` jika fungsi itu dipakai oleh event handler.
@@ -114,18 +113,22 @@ const { todos, sedangMemuat, error, q, setQ, status, setStatus } = useTodos();
 <TodoFilter pilihan={status} saatPilih={setStatus} />
 ```
 
-Daftar `todos` sudah disaring oleh server, jadi `TodoApp` tidak perlu menyaring ulang dengan `useMemo`.
+Input terikat ke `q`, dan `TodoFilter` mengubah `status`. Karena keduanya adalah dependency `muat`, mengetik dan klik filter sama-sama menjadwalkan permintaan lewat `debounce` — termasuk klik filter cepat berkali-kali, yang hanya mengirim satu permintaan dengan pilihan terakhir.
+
+`TodoApp` menyusun halaman dari komponen yang sudah kamu bangun di pertemuan sebelumnya: `TodoForm` — form untuk menambah tugas, `TodoFilter` — tombol pilihan status, dan `TodoList` — daftar yang membuat satu `TodoItem` untuk setiap tugas. Kode ketiganya ada di panel file, jadi kamu bisa membacanya lagi kapan saja.
+
+Daftar `todos` sudah difilter oleh server, jadi `TodoApp` tidak perlu memfilter ulang dengan `useMemo`.
 
 ## Coba di project-mu
 
-- Ketik kata di kotak pencarian, lalu berhenti sejenak. Periksa tab Network: URL permintaan memuat kata terbaru pada `q=...`.
-- Pilih "Belum selesai". URL memuat `status=false`, dan daftar hanya berisi tugas dengan `selesai: false`.
+- Ketik kata di kotak pencarian, lalu berhenti sejenak. Periksa tab Network: URL permintaan memuat kata terbaru pada `q=...` — dan hanya terkirim sekali setelah kamu berhenti mengetik.
+- Pilih "Belum selesai". Permintaan juga lewat debounce yang sama — URL memuat `status=false` 300 milidetik setelah klik, dan daftar hanya berisi tugas dengan `selesai: false`.
 - Ketik kata yang tidak ada. Server mengirim `todos: []`. Pesan untuk hasil kosong akan kita tampilkan pada Langkah 4.
 
 ## Ringkasan
 
-- ✅ Context menyimpan kata pencarian dan pilihan status.
-- ✅ Fungsi global `debounce` menunggu 300 milidetik setelah perubahan terakhir.
+- ✅ Context menyimpan `q` dan `status` untuk pencarian dan filter.
+- ✅ Debounce menjeda `muat` — `q` dan `status` lewat jalur yang sama, jadi perubahan cepat hanya mengirim satu permintaan.
 - ✅ Setelah data berubah, aplikasi meminta daftar terbaru dari server.
 - ✅ `TodoApp` menghubungkan kontrol halaman dengan Context.
 
