@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { debounce } from "@/lib/debounce";
 import * as api from "@/lib/todo-api";
 import type { FilterTodo, Todo } from "@/types/todo";
 
@@ -53,11 +54,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     }
   }, [q, status]);
 
-  // Debounce: request berangkat 300 ms setelah perubahan terakhir,
-  // bukan di setiap ketukan huruf.
   useEffect(() => {
-    const timer = setTimeout(muat, 300);
-    return () => clearTimeout(timer);
+    const muatDenganJeda = debounce(muat, 300);
+    muatDenganJeda();
+    return muatDenganJeda.cancel;
   }, [muat]);
 
   const tambahTodo = useCallback(

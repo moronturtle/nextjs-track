@@ -7,35 +7,38 @@ terminal: false
 focus: /project/app/todo/_components/todo-pagination.tsx
 ---
 
-# Langkah 3: pagination — data dibagi per halaman
+# Langkah 3: pagination
 
-Kalau datamu nanti berisi seribu tugas, menampilkan semuanya sekaligus tidak masuk akal — layar penuh dan request berat. Pagination membagi data menjadi halaman-halaman kecil: `?page=2&limit=5` meminta "halaman kedua, lima item per halaman".
+Jika semua tugas ditampilkan sekaligus, halaman bisa terlalu panjang dan server perlu mengirim banyak data. **Pagination** (pembagian halaman) adalah cara membagi daftar menjadi beberapa halaman.
 
-## Server yang memotong, kita yang menyimpan nomor halaman
+URL `?page=2&limit=5` meminta server mengirim lima tugas pada halaman kedua, bukan seluruh daftar.
 
-Konsepnya hanya dua state baru di Provider — `page` dan info dari server:
+## Simpan nomor halaman di Context
+
+Di Context, kita menyimpan nomor halaman yang sedang dibuka dan jumlah halaman yang tersedia:
 
 ```tsx
 const [page, setPage] = useState(1);
 const [totalHalaman, setTotalHalaman] = useState(1);
 
 const muat = useCallback(async () => {
-  // ...
   const data = await api.bacaTodos(OWNER, { q, status, page, limit: 5 });
   setTodos(data.todos);
   setTotal(data.total);
   setTotalHalaman(data.totalHalaman);
-  // ...
+  setPage(data.page);
 }, [q, status, page]);
 ```
 
-Karena `page` ada di dependency `muat`, mengganti halaman = request baru dengan `?page=` baru. Server mengirim **hanya lima item** untuk halaman itu — browser tidak pernah menerima seribu sekaligus.
+Daftar dependency `muat` adalah `[q, status, page]`. Karena `muat` memakai ketiga nilai itu, React membuat versi fungsi yang baru saat salah satunya berubah. Jika `page` berubah, `useEffect` menjalankan `muat` untuk meminta halaman baru dari server.
 
-Satu detail penting: saat `q` atau `status` berubah, `page` harus kembali ke `1`. Kalau tidak, kamu bisa minta "halaman 3" dari pencarian yang cuma punya satu halaman. Karena itu `setQ` dan `setStatus` di Provider ikut memanggil `setPage(1)`.
+Context juga menyimpan `data.page` dari respons server. Jika hasil berubah dan halaman yang diminta sudah tidak tersedia, API mengirim halaman terakhir yang masih ada. Dengan menyimpan nomor dari respons itu, tombol dan daftar tetap menunjukkan halaman yang sama.
 
-## Komponen tombol halaman
+Saat pencarian atau status berubah, halaman kembali ke 1. Hasil pencarian baru dapat memiliki jumlah halaman yang berbeda dari hasil sebelumnya.
 
-Buka `project/app/todo/_components/todo-pagination.tsx`:
+## Tombol halaman
+
+Buka `project/app/todo/_components/todo-pagination.tsx` — komponen lokal untuk tombol halaman:
 
 ```tsx
 export default function TodoPagination({
@@ -48,36 +51,36 @@ export default function TodoPagination({
   saatPindah: (page: number) => void;
 }) {
   return (
-    <div className={styles.pagination}>
+    <nav aria-label="Navigasi halaman daftar tugas">
       <button disabled={page <= 1} onClick={() => saatPindah(page - 1)}>
-        ← Sebelumnya
+        Sebelumnya
       </button>
       <span>
         Halaman {page} dari {totalHalaman}
       </span>
       <button disabled={page >= totalHalaman} onClick={() => saatPindah(page + 1)}>
-        Berikutnya →
+        Berikutnya
       </button>
-    </div>
+    </nav>
   );
 }
 ```
 
-Angka `totalHalaman` datang dari server — komponen tidak menghitung apa pun. Tombol "Sebelumnya" mati di halaman 1; "Berikutnya" mati di halaman terakhir.
+`totalHalaman` berasal dari respons server. Tombol "Sebelumnya" tidak aktif di halaman pertama, dan tombol "Berikutnya" tidak aktif di halaman terakhir.
 
-:::tip{title="Infinite scroll?"}
-Kurikulum menyebut infinite scroll — ide yang sama, beda pemicu: alih-alih tombol, request halaman berikutnya dikirim saat pengguna menggulir ke bawah dan daftarnya **ditambah** ke bawah (bukan diganti). Setelah paham `page` + `limit`, infinite scroll tinggal mengganti tombol dengan deteksi scroll — konsep datanya sama persis.
-:::
+Jika permintaan meminta halaman yang sudah tidak tersedia, API mengembalikan halaman terakhir yang masih ada. Menghapus tugas terakhir pada halaman terakhir tidak membuat daftar tertahan di halaman kosong.
 
-## Buktikan sendiri
+## Coba di project-mu
 
-Data awal berisi 12 todo dengan `limit=5` → ada 3 halaman. Tekan "Berikutnya" → request `page=2` berangkat → 5 item berikutnya tampil. Tekan "Belum selesai" di halaman 3 → daftar melompat ke halaman 1 karena `setStatus` mengembalikan `page` ke 1.
+Data awal berisi 12 tugas dan batas setiap halaman adalah 5. Artinya, hasil dibagi menjadi tiga halaman.
+
+Tekan "Berikutnya" dan periksa tab Network. URL memuat `page=2&limit=5`, lalu daftar menampilkan tugas pada halaman kedua. Pilih filter status; halaman kembali ke 1.
 
 ## Ringkasan
 
-- ✅ `?page=N&limit=M` meminta server memotong data — browser tidak menerima semuanya.
-- ✅ `total` dan `totalHalaman` dari server menghidupkan tombol halaman.
-- ✅ Mengganti `q`/`status` harus mengembalikan `page` ke 1 — halaman lama belum tentu ada di hasil baru.
-- ✅ Infinite scroll = konsep yang sama, pemicunya scroll bukan tombol.
+- ✅ `page` memilih halaman dan `limit` membatasi jumlah data yang dikirim.
+- ✅ Server memberi `totalHalaman` untuk mengatur tombol.
+- ✅ Pencarian dan filter mengembalikan halaman ke 1.
+- ✅ API memilih halaman terakhir jika halaman yang diminta sudah tidak tersedia.
 
-Selanjutnya quiz, lalu tugas — daftar Todo-mu dapat pencarian dan pagination sungguhan.
+Kita sudah bisa memilih halaman. Berikutnya, kita memilih bentuk daftar dan menyiapkan tampilan saat data sedang dimuat, kosong, atau gagal diambil.

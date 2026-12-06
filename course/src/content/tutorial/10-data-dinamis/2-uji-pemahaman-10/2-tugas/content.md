@@ -1,34 +1,34 @@
 ---
 type: lesson
-title: "Tugas: pencarian dan pagination"
+title: "Tugas: pencarian, filter, dan pagination"
 template: baca
 previews: false
 terminal: false
 editor: false
 ---
 
-# Tugas: pencarian dan pagination
+# Tugas: pencarian, filter, dan pagination
 
-Lanjutkan **project yang sama** dari tugas pertemuan 01 sampai 09. Jangan membuat project atau repo baru.
+Lanjutkan **project yang sama** dari pertemuan 01 sampai 09. Jangan memulai project baru.
 
-## Yang dibuat
+## Fitur yang perlu dibuat
 
-Naikkan daftar Todo-mu ke versi data dinamis — filter dan pemotongan data dilakukan server:
+Perbarui halaman Todo yang sudah kamu buat. Gunakan server untuk menjalankan pencarian, filter, dan pagination:
 
-- `bacaTodos` di `lib/todo-api.ts` menerima `q`, `status`, `page`, `limit` dan menyusunnya dengan `URLSearchParams` seperti di materi.
-- `TodoProvider` memegang `q`, `status`, `page` beserta `total` dan `totalHalaman` dari jawaban server. `muat` dijalankan ulang setiap parameter berubah, dengan debounce 300 ms.
-- Kotak pencarian di atas daftar (controlled) mengubah `q`; tombol filter mengubah `status`; komponen `TodoPagination` mengubah `page`.
+- `bacaTodos` di `lib/todo-api.ts` menerima `q`, `status`, `page`, dan `limit`, lalu menyusunnya dengan `URLSearchParams` seperti di materi.
+- `TodoProvider` menyimpan `q`, `status`, `page`, serta `total` dan `totalHalaman` dari respons server. Saat parameter berubah, fungsi `muat` meminta data dengan nilai terbaru. Terapkan debounce 300 ms pada pencarian.
+- Kotak pencarian memperbarui `q`, tombol filter memperbarui `status`, dan komponen `TodoPagination` memperbarui `page`.
 - `setQ`/`setStatus` mengembalikan `page` ke 1.
-- Setelah tambah/centang/hapus sukses, panggil `muat()` untuk minta ulang daftar.
-- Hasil pencarian kosong tetap menampilkan keadaan kosong yang jelas.
+- Setelah Todo berhasil ditambah, dicentang, atau dihapus, panggil `muat()` untuk meminta daftar terbaru.
+- Jika pencarian tidak menemukan tugas, tampilkan pesan "Tidak ada tugas yang cocok."
 
-## Buktikan sendiri
+## Coba di project-mu
 
-- Ketik di kotak cari → request `?q=` berangkat setelah berhenti mengetik, bukan tiap huruf (lihat tab Network).
-- Pilih "Belum selesai" → request berisi `status=belum`.
-- Dengan `limit=5` dan 12 data awal, ada 3 halaman — tombol "Berikutnya" bekerja dan mati di halaman terakhir.
-- Di halaman 3, ganti filter → daftar kembali ke halaman 1.
-- Cari kata yang tidak ada → keadaan kosong tampil, `total` menampilkan 0.
+- Ketik kata di kotak pencarian. Setelah kamu berhenti mengetik, URL permintaan memuat `q=...`. Periksa tab Network untuk memastikan aplikasi tidak mengirim satu permintaan untuk setiap huruf.
+- Pilih "Belum selesai". URL permintaan memuat `status=false`.
+- Dengan `limit=5` dan 12 tugas awal, tersedia 3 halaman. Tombol "Berikutnya" aktif sampai halaman terakhir, lalu menjadi nonaktif.
+- Saat berada di halaman 3, ganti filter. Daftar kembali ke halaman 1.
+- Cari kata yang tidak ada. Pesan "Tidak ada tugas yang cocok" tampil dan nilai `total` menjadi 0.
 
 ## Periksa project
 
@@ -42,16 +42,16 @@ npx tsc --noEmit
 
 - [ ] Saya melanjutkan project yang sama dari pertemuan 01–09.
 - [ ] `bacaTodos` mendukung `q`, `status`, `page`, `limit` lewat `URLSearchParams`.
-- [ ] Pencarian memakai debounce — tidak satu request per huruf.
+- [ ] Pencarian memakai debounce — permintaan tidak dikirim untuk setiap huruf.
 - [ ] Pagination berjalan dengan `totalHalaman` dari server.
 - [ ] Mengganti pencarian/filter mengembalikan `page` ke 1.
-- [ ] Keadaan kosong tampil saat pencarian tidak menemukan apa pun.
+- [ ] Pesan daftar kosong tampil saat pencarian tidak menemukan tugas.
 - [ ] Halaman dan fitur dari pertemuan sebelumnya tetap berjalan.
 - [ ] Lint dan pemeriksaan TypeScript selesai tanpa error.
 
 ## Cara mengumpulkan
 
-Kirim tugas melalui pull request di repo yang sama. Mulai dari branch utama terbaru:
+Kirim tugas lewat pull request di repository yang sama. Mulai dari branch utama terbaru:
 
 ```bash
 git checkout main && git pull
@@ -61,11 +61,11 @@ git commit -m "Tugas 10"
 git push -u origin tugas-10
 ```
 
-Buat pull request dari `tugas-10` ke `main` (atau `master`), lalu tulis komentar di thread pengumpulan dengan format `[nama]_[link PR]`.
+Buat pull request dari `tugas-10` ke `main` (atau `master`), lalu kirim komentar pada halaman pengumpulan dengan format `[nama]_[link PR]`.
 
 **[→ Buka thread pengumpulan tugas 10](/pengumpulan?t=tugas-10)**
 
-Tunggu mentor menyetujui pull request. Setelah disetujui, merge pull request dan perbarui branch utama di komputermu:
+Tunggu mentor menyetujui pull request. Setelah disetujui, gabungkan pull request dan perbarui branch utama di komputermu:
 
 ```bash
 git checkout main && git pull

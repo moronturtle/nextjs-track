@@ -26,7 +26,11 @@ export const spesifikasiOpenApi = {
         properties: {
           id: { type: "number", example: 1 },
           teks: { type: "string", example: "Belajar dasar fetch" },
-          selesai: { type: "boolean", example: false },
+          selesai: {
+            type: "boolean",
+            description: "true jika tugas selesai, false jika belum selesai.",
+            example: true,
+          },
         },
       },
       DaftarTodos: {
@@ -74,13 +78,13 @@ export const spesifikasiOpenApi = {
             name: "page",
             in: "query",
             description: "Nomor halaman, mulai dari 1.",
-            schema: { type: "number", default: 1 },
+            schema: { type: "integer", minimum: 1, default: 1 },
           },
           {
             name: "limit",
             in: "query",
             description: "Jumlah item per halaman (maksimal 50).",
-            schema: { type: "number", default: 100 },
+            schema: { type: "integer", minimum: 1, maximum: 50, default: 50 },
           },
           {
             name: "q",
@@ -91,11 +95,11 @@ export const spesifikasiOpenApi = {
           {
             name: "status",
             in: "query",
-            description: "Filter berdasarkan status pengerjaan.",
+            description:
+              "Gunakan true untuk tugas dengan selesai=true atau false untuk selesai=false. Jika parameter tidak dikirim, API mengirim semua tugas.",
             schema: {
               type: "string",
-              enum: ["semua", "belum", "selesai"],
-              default: "semua",
+              enum: ["true", "false"],
             },
           },
         ],

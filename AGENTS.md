@@ -13,6 +13,8 @@ Semua teks materi (`course/src/content/**/*.md`) ditulis seperti mentor yang sed
 - Rujukan harus eksplisit: jangan "dua-duanya", "dia", "itu" kalau konteksnya kabur — sebutkan benda/konsepnya.
 - Kalau menyebut file, jelaskan perannya ("`layout.tsx` — bingkai semua halaman"), bukan cuma namanya.
 - Setiap klaim harus bisa dibuktikan murid di demo/preview — jangan menyuruh "lihat kedipnya" kalau kedipnya tidak selalu kelihatan.
+- Potongan kode di `content.md` harus sejalan dengan file di `_files/` yang tampil di panel dan implementasi playground. Kalau contoh hanya ilustrasi API (bukan kode project), beri label jelas seperti "contoh kecil" dan jangan pakai nama fungsi yang tidak ada di project. Nama variabel/fungsi dalam penjelasan harus sama dengan kode sebelahnya.
+- Judul lesson mengikuti konvensi pertemuan lain, bukan istilah karangan: kuis selalu `Quiz` (bukan "Kuis"), tugas diawali `Tugas:`, judul materi langsung nama topiknya (misal `Pagination`, `Infinite scroll`, `useState`). Sebelum menulis judul/kosakata, cek pola judul di folder pertemuan lain.
 - Struktur lesson: pengamatan → penjelasan → bukti → ringkasan ✅/❌ → transisi ke lesson berikutnya.
 - Callout yang tersedia: `:::tip`, `:::info`, `:::warning`, `:::danger` dengan `{title="..."}`.
 

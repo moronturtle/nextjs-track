@@ -67,65 +67,65 @@
     <script>
       const SOAL = [
         {
-          soal: "Kenapa filter dan pencarian dipindah ke server untuk data yang besar?",
+          soal: "Mengapa pencarian dan filter sebaiknya dilakukan di server saat daftar datanya besar?",
           opsi: [
-            "Karena mengirim sepuluh ribu data ke browser itu lambat — lebih baik server menyaring dan mengirim hasilnya saja",
+            "Agar browser tidak menerima seluruh data; server cukup mengirim hasil yang sesuai",
             "Karena useMemo tidak bisa dipakai di project besar",
             "Karena server tidak boleh mengirim semua data",
             "Karena filter di browser tidak pernah benar",
           ],
           jawaban: 0,
-          pembahasan: "Filter lokal dengan useMemo baik untuk data kecil yang sudah di tangan. Untuk data besar, server yang menyaring supaya browser hanya menerima hasilnya.",
+          pembahasan: "Untuk daftar kecil yang sudah dimuat di browser, filter dengan useMemo masih cocok. Untuk daftar besar, server dapat menyaring data lebih dulu dan hanya mengirim hasil yang diperlukan.",
         },
         {
-          soal: "Apa arti alamat /api/todos?q=belajar&status=belum&page=2?",
+          soal: "Apa arti alamat /api/todos?q=belajar&status=true&page=1?",
           opsi: [
-            "Todo yang teksnya mengandung 'belajar', yang belum selesai, halaman kedua",
+            "Tugas yang teksnya mengandung 'belajar', memiliki selesai=true, pada halaman pertama",
             "Todo nomor 2 milik belajar",
             "Semua todo, lalu dibaca dari halaman kedua",
             "Todo yang dibuat pada halaman 2",
           ],
           jawaban: 0,
-          pembahasan: "q untuk mencari teks, status untuk memfilter selesai/belum, page untuk nomor halaman. Server menyaring semuanya sebelum menjawab.",
+          pembahasan: "q mencari teks tugas, status=true memilih tugas dengan selesai: true, dan page memilih halaman. Server menerapkan semua parameter sebelum mengirim respons.",
         },
         {
           soal: "Apa gunanya URLSearchParams saat menyusun alamat API?",
           opsi: [
-            "Menyusun ?kunci=nilai&kunci2=nilai2 tanpa salah tulis tanda ? dan &",
-            "Membuat request lebih aman dari peretas",
+            "Menyusun parameter query tanpa perlu merangkai tanda ? dan & secara manual",
+            "Membuat permintaan API lebih aman dari serangan",
             "Mengubah JSON menjadi URL",
             "Menghapus parameter owner",
           ],
           jawaban: 0,
-          pembahasan: "URLSearchParams menyusun parameter query dengan benar — parameter yang kosong tinggal tidak ditulis, tidak perlu merangkai string sendiri.",
+          pembahasan: "URLSearchParams menyusun parameter query. Kita dapat menambahkan nilai yang tersedia dan melewati nilai yang kosong.",
         },
         {
           soal: "Apa yang dilakukan debounce pada kotak pencarian?",
           opsi: [
-            "Request baru dikirim 300 ms setelah huruf terakhir diketik — bukan di setiap huruf",
+            "Permintaan dikirim 300 ms setelah pengguna berhenti mengetik, bukan pada setiap huruf",
             "Menghapus huruf yang salah ketik",
-            "Membuat request lebih cepat sampai",
+            "Mempercepat respons server",
             "Menyimpan hasil pencarian di localStorage",
           ],
           jawaban: 0,
-          pembahasan: "setTimeout di useEffect menahan request; clearTimeout saat cleanup membatalkan timer sebelumnya. Mengetik 'belajar' mengirim satu request, bukan tujuh.",
+          pembahasan: "Fungsi debounce menjadwalkan permintaan setelah jeda 300 ms. Ketikan baru membatalkan jadwal sebelumnya. Jika pengguna mengetik 'belajar' dengan cepat, satu permintaan dikirim setelah jeda.",
         },
         {
-          soal: "Di jawaban server, apa kegunaan total dan totalHalaman?",
+          soal: "Dalam respons server, apa kegunaan total dan totalHalaman?",
           opsi: [
-            "Menghidupkan pagination — kita tahu ada berapa halaman dan berapa data yang cocok",
+            "Menunjukkan jumlah tugas yang cocok dan jumlah halaman yang tersedia",
             "Menghitung ukuran response",
             "Menandai data yang sudah dibaca",
             "Mengurutkan daftar dari yang terbaru",
           ],
           jawaban: 0,
-          pembahasan: "total = semua data yang lolos saringan; totalHalaman = jumlah halaman. Tombol 'Berikutnya' dinonaktifkan saat page mencapai totalHalaman.",
+          pembahasan: "total adalah jumlah tugas yang sesuai dengan pencarian dan filter sebelum dibagi ke halaman. totalHalaman menunjukkan jumlah halaman. Tombol 'Berikutnya' nonaktif saat page mencapai totalHalaman.",
         },
         {
           soal: "Kenapa setQ dan setStatus juga memanggil setPage(1)?",
           opsi: [
             "Pencarian atau filter baru belum tentu punya halaman yang sedang dibuka — kembali ke halaman 1 mencegah halaman kosong",
-            "Supaya requestnya lebih cepat",
+            "Agar permintaan berikutnya lebih cepat",
             "Karena page hanya boleh bernilai 1",
             "Supaya tombol pagination terlihat",
           ],
@@ -135,24 +135,24 @@
         {
           soal: "Setelah tambahTodo atau hapusTodo sukses, kenapa Provider memanggil muat() lagi?",
           opsi: [
-            "Supaya daftar yang tampil selalu sesuai filter dan halaman yang sedang aktif di server",
+            "Agar daftar terbaru tetap mengikuti pencarian, filter, dan halaman yang aktif",
             "Karena setTodos tidak boleh dipakai",
             "Supaya localStorage ikut diperbarui",
-            "Karena server menghapus request sebelumnya",
+            "Karena server menghapus permintaan sebelumnya",
           ],
           jawaban: 0,
-          pembahasan: "Dengan filter dan pagination di server, daftar yang tampil ditentukan server — minta ulang lebih pasti daripada menyunting state sendiri.",
+          pembahasan: "Setelah data berubah, meminta daftar terbaru memastikan tampilan mengikuti hasil server. Provider tidak perlu mengubah daftar secara manual.",
         },
         {
           soal: "Pencarian tidak menemukan apa pun dan server menjawab todos: []. Apa yang ditampilkan?",
           opsi: [
-            "Keadaan kosong — 'Belum ada tugas di pilihan ini' atau pesan serupa",
+            "Pesan bahwa tidak ada tugas yang cocok",
             "Daftar lama tetap tampil",
             "Halaman error 404",
             "Form tambah tugas menutup",
           ],
           jawaban: 0,
-          pembahasan: "Hasil kosong adalah keadaan sah, bukan error. Layar perlu menampilkannya dengan jelas supaya pengguna tahu pencariannya tidak menemukan apa pun.",
+          pembahasan: "Hasil kosong bukan error. Tampilkan pesan yang jelas agar pengguna tahu bahwa pencariannya tidak menemukan tugas.",
         },
       ];
 
@@ -200,14 +200,14 @@
         const pesan = skor === SOAL.length
           ? "Semua jawabanmu tepat. Kamu siap melanjutkan project tugas."
           : skor >= 3
-            ? "Bagus. Baca kembali bagian yang jawabannya belum tepat, lalu lanjutkan ke tugas."
-            : "Buka kembali materi yang jawabannya belum tepat, lalu coba quiz sekali lagi.";
+            ? "Bagus. Baca kembali bagian yang belum tepat, lalu lanjutkan ke tugas."
+            : "Buka kembali materi yang belum tepat, lalu coba kuis sekali lagi.";
         app.innerHTML = `
           <p class="progres">Quiz selesai</p>
           <h1>Skor kamu</h1>
           <p class="skor">${skor}/${SOAL.length}</p>
           <p class="pesan">${pesan}</p>
-          <button class="lanjut tampil" id="ulang">Ulangi quiz</button>
+        <button class="lanjut tampil" id="ulang">Ulangi kuis</button>
         `;
         document.getElementById("ulang").addEventListener("click", () => {
           nomor = 0;

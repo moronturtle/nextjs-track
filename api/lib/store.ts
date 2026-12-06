@@ -12,12 +12,12 @@ export async function ambilTodos(owner: string): Promise<Todo[]> {
 
 export async function daftarTodos(
   owner: string,
-  opsi: { q: string; status: StatusTodo; page: number; limit: number },
+  opsi: { q: string; status?: StatusTodo; page: number; limit: number },
 ): Promise<DaftarTodos> {
   let hasil = await ambilTodos(owner);
 
-  if (opsi.status === "belum") hasil = hasil.filter((todo) => !todo.selesai);
-  if (opsi.status === "selesai") hasil = hasil.filter((todo) => todo.selesai);
+  if (opsi.status === "false") hasil = hasil.filter((todo) => !todo.selesai);
+  if (opsi.status === "true") hasil = hasil.filter((todo) => todo.selesai);
   if (opsi.q) {
     const kata = opsi.q.toLowerCase();
     hasil = hasil.filter((todo) => todo.teks.toLowerCase().includes(kata));
@@ -25,18 +25,22 @@ export async function daftarTodos(
 
   const total = hasil.length;
   const totalHalaman = Math.max(1, Math.ceil(total / opsi.limit));
-  const mulai = (opsi.page - 1) * opsi.limit;
+  const page = Math.min(opsi.page, totalHalaman);
+  const mulai = (page - 1) * opsi.limit;
 
   return {
     todos: hasil.slice(mulai, mulai + opsi.limit),
     total,
-    page: opsi.page,
+    page,
     limit: opsi.limit,
     totalHalaman,
   };
 }
 
-export async function ambilTodo(owner: string, id: number): Promise<Todo | null> {
+export async function ambilTodo(
+  owner: string,
+  id: number,
+): Promise<Todo | null> {
   const todos = await ambilTodos(owner);
   return todos.find((todo) => todo.id === id) ?? null;
 }

@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { debounce } from "@/lib/debounce";
 import * as api from "@/lib/todo-api";
 import type { FilterTodo, Todo } from "@/types/todo";
 
@@ -58,6 +59,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       setTodos(data.todos);
       setTotal(data.total);
       setTotalHalaman(data.totalHalaman);
+      setPage(data.page);
     } catch {
       setError("Gagal memuat daftar tugas dari server");
     } finally {
@@ -65,10 +67,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     }
   }, [q, status, page]);
 
-  // Debounce: request berangkat 300 ms setelah perubahan terakhir.
   useEffect(() => {
-    const timer = setTimeout(muat, 300);
-    return () => clearTimeout(timer);
+    const muatDenganJeda = debounce(muat, 300);
+    muatDenganJeda();
+    return muatDenganJeda.cancel;
   }, [muat]);
 
   // Mengganti pencarian atau filter mengembalikan ke halaman 1 —

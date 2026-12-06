@@ -1,65 +1,97 @@
 ---
 type: lesson
-title: "Pertemuan 10 — Filter di server"
+title: "Mengenal Data Dinamis"
 template: baca
 previews: false
 terminal: false
 focus: /project/lib/todo-api.ts
 ---
 
-# Pertemuan 10 — Data dinamis: filter pindah ke server
+# Mengenal data dinamis
 
-Di pertemuan 06, filter Todo dihitung di browser: server mengirim **semua** data, `useMemo` menyaringnya di layar. Cara itu baik untuk belasan data. Tapi bayangkan datamu berisi sepuluh ribu tugas — mengirim semuanya setiap kali halaman dibuka itu lambat dan boros.
+Di tugas edit Todo sebelumnya, kita sudah memakai dua bentuk URL:
 
-Solusinya: **biarkan server yang menyaring**, kita hanya meminta bagian yang dibutuhkan.
-
-## API latihan bisa menyaring sendiri
-
-Alamat `GET /api/todos` menerima empat parameter query:
-
-| Parameter | Fungsi | Contoh |
+| Contoh URL | Parameter | Tujuan |
 | --- | --- | --- |
-| `q` | cari teks yang mengandung kata | `?q=fetch` |
-| `status` | filter selesai/belum | `?status=belum` |
-| `page` | nomor halaman | `?page=2` |
-| `limit` | banyak item per halaman | `?limit=5` |
+| `GET /api/todos?owner=nami` | Query parameter `owner=nami` | Meminta daftar Todo milik Nami |
+| `PUT /api/todos/123?owner=nami` | Path parameter `123`; query parameter `owner=nami` | Mengubah Todo nomor 123 milik Nami |
 
-Gabungkan semuanya dalam satu alamat:
+## Path parameter dan query parameter
+
+**Path parameter** adalah nilai di dalam jalur URL. Pada `/api/todos/123`, angka `123` menunjukkan Todo yang diminta.
+
+**Query parameter** adalah nilai setelah tanda `?`. Pada `/api/todos?owner=nami`, `owner=nami` memilih daftar milik Nami. Jika URL memiliki beberapa query parameter, pisahkan masing-masing dengan tanda `&`.
+
+Parameter path dan query bukan data itu sendiri. Nilainya memberi petunjuk kepada server tentang Todo atau daftar yang diminta.
+
+## Apa yang dimaksud data dinamis?
+
+Data dinamis adalah data yang dapat berubah sesuai permintaan pengguna atau perubahan data di server. Pada contoh Todo ini, daftar diambil dari server, bukan ditulis langsung di komponen.
+
+Contohnya, `/api/todos/123` meminta Todo nomor 123, sedangkan `/api/todos/456` meminta Todo yang lain. Query `owner=nami` meminta daftar milik Nami. Jika nilai parameter atau data di server berubah, hasil yang dikirim juga bisa berbeda.
+
+Dalam pertemuan ini, kita menambah query `q`, `status`, `page`, dan `limit` agar daftar dapat dicari, difilter, dan dibagi per halaman.
+
+## Server menyaring sebelum mengirim
+
+API `GET /api/todos` menerima beberapa parameter query:
+
+| Parameter query | Kegunaan | Contoh |
+| --- | --- | --- |
+| `owner` | memilih Todo milik siapa yang diminta | `?owner=budi` |
+| `q` | mencari kata di teks tugas | `?q=fetch` |
+| `status` | memilih tugas berdasarkan nilai boolean `selesai` | `?status=true` atau `?status=false` |
+| `page` | memilih nomor halaman | `?page=2` |
+| `limit` | membatasi jumlah tugas per halaman | `?limit=5` |
+
+Parameter tersebut dapat digabungkan. Untuk contoh ini, kita memakai `owner=demo`. Jika owner belum memiliki data, API mengisinya dengan data awal. Salah satu tugas awal adalah "Belajar dasar fetch" dengan `selesai: true`.
 
 ```text
-GET /api/todos?owner=budi&q=belajar&status=belum&page=2&limit=5
+GET /api/todos?owner=demo&q=belajar&status=true&page=1&limit=5
 ```
 
-Artinya: "todo milik budi, yang teksnya mengandung 'belajar', yang belum selesai, halaman ke-2, 5 item per halaman." Server yang menyaring — browser menerima hasil akhirnya saja.
+URL itu meminta server mencari tugas milik `demo` yang teksnya memuat "belajar" dan memiliki `selesai: true`. Server menyaring data lebih dulu, lalu mengirim hasil halaman pertama dengan batas lima tugas.
 
-## Jawaban server ikut membawa info
+`GET` adalah metode untuk meminta data tanpa mengubahnya. Tanda `?` memulai query parameter, sedangkan `&` memisahkan satu query parameter dari yang lain.
 
-Ingat bungkusan dari pertemuan 07 — sekarang isinya terpakai:
+## Respons dari server
+
+Dengan data awal API, respons untuk URL di atas berisi satu tugas yang cocok:
 
 ```json
 {
-  "todos": [...],
-  "total": 12,
-  "page": 2,
+  "todos": [
+    { "id": 1, "teks": "Belajar dasar fetch", "selesai": true }
+  ],
+  "total": 1,
+  "page": 1,
   "limit": 5,
-  "totalHalaman": 3
+  "totalHalaman": 1
 }
 ```
 
-`total` = jumlah semua todo yang lolos saringan (bukan cuma yang tampil). `totalHalaman` = ada berapa halaman — dua angka ini nanti menghidupkan tombol pagination.
+`todos` berisi tugas pada halaman yang diminta. `total` menunjukkan jumlah semua tugas yang cocok sebelum dibagi ke beberapa halaman. `totalHalaman` menunjukkan jumlah halaman yang tersedia.
 
-## bacaTodos meneruskan parameter
+Nilai `status` di URL mengikuti nilai boolean pada field `selesai`: `status=true` memilih Todo dengan `selesai: true`, sedangkan `status=false` memilih Todo dengan `selesai: false`. Jika parameter `status` tidak dikirim, API mengirim semua tugas.
 
-Buka `project/lib/todo-api.ts` — `bacaTodos` sekarang menerima opsi dan menyusun URL-nya:
+Buka `project/lib/todo-api.ts` — file yang mengirim permintaan ke API. Fungsi `bacaTodos` menyusun parameter query:
 
 ```ts
+import type { DaftarTodos, FilterTodo, Todo } from "@/types/todo";
+
 export async function bacaTodos(
   owner: string,
-  opsi: { q?: string; status?: string; page?: number; limit?: number } = {},
+  opsi: {
+    q?: string;
+    status?: FilterTodo;
+    page?: number;
+    limit?: number;
+  } = {},
 ): Promise<DaftarTodos> {
   const params = new URLSearchParams({ owner });
   if (opsi.q) params.set("q", opsi.q);
-  if (opsi.status && opsi.status !== "semua") params.set("status", opsi.status);
+  if (opsi.status === "belum") params.set("status", "false");
+  if (opsi.status === "selesai") params.set("status", "true");
   if (opsi.page) params.set("page", String(opsi.page));
   if (opsi.limit) params.set("limit", String(opsi.limit));
 
@@ -68,23 +100,32 @@ export async function bacaTodos(
 }
 ```
 
-`URLSearchParams` menyusun `?owner=budi&q=belajar&...` untukmu — parameter yang kosong tidak ditulis. Perhatikan juga: `bacaTodos` sekarang mengembalikan **bungkusan utuh** (`DaftarTodos`), bukan `data.todos` saja — kita butuh `total` dan `totalHalaman`-nya.
+`URLSearchParams` menyusun query parameter dan menangani spasi atau karakter khusus sesuai format URL. Opsi yang kosong tidak ditambahkan.
 
-## Filter lokal atau filter server?
+`FilterTodo` menyimpan pilihan yang mudah dibaca di tampilan. Fungsi `bacaTodos` mengubah pilihan "Belum selesai" menjadi `status=false` dan "Selesai" menjadi `status=true` sebelum mengirim permintaan.
+
+`project/types/todo.ts` — file yang menetapkan bentuk Todo dan respons daftar — berisi tiga tipe penting. `Todo.selesai` bertipe boolean, `FilterTodo` menyimpan pilihan `semua`, `belum`, atau `selesai`, dan `DaftarTodos` menjelaskan data respons seperti `todos`, `total`, `page`, `limit`, dan `totalHalaman`.
+
+## Filter di browser atau di server?
 
 | Situasi | Pilihan |
 | --- | --- |
-| Data sedikit (puluhan), semua sudah di tangan | `useMemo` di browser — cepat, tanpa request |
-| Data banyak, perlu pagination/search | Filter di server — kirim parameter, terima hasil |
-| Filter kecil sesaat di atas data yang sudah ada | Browser tetap masuk akal |
+| Daftar kecil sudah dimuat ke browser | Saring di browser dengan `useMemo` |
+| Daftar besar atau memakai pencarian dan halaman | Minta server menyaring |
 
-Dua-duanya sah — pertemuan ini kita pakai yang server supaya kamu merasakan polanya.
+Kedua cara tersebut tetap berguna. Pada pertemuan ini, kita meminta server menyaring daftar agar browser hanya menerima tugas yang sesuai dengan pencarian dan filter.
+
+## Coba di project-mu
+
+Jalankan API latihan dan project Next.js milikmu. Buka halaman Todo, lalu periksa permintaan `GET /api/todos` di tab Network pada DevTools.
+
+Ketik kata `fetch` di kotak pencarian, lalu periksa tab Network. URL permintaan akan memuat `q=fetch`. Buka respons API untuk melihat nilai `total`, `page`, dan `totalHalaman`.
 
 ## Ringkasan
 
-- ✅ Parameter query (`q`, `status`, `page`, `limit`) meminta server menyaring sebelum mengirim.
-- ✅ Jawaban membawa `total` dan `totalHalaman` — bahan untuk pagination.
-- ✅ `URLSearchParams` menyusun URL tanpa salah tulis `?` dan `&`.
-- ✅ Filter server untuk data besar; `useMemo` tetap untuk data kecil di tangan.
+- ✅ Parameter query memberi tahu server kata, status, dan halaman yang diminta.
+- ✅ Server menyaring data sebelum mengirim daftar ke browser.
+- ✅ `total` menunjukkan jumlah hasil, sedangkan `totalHalaman` menunjukkan jumlah halaman.
+- ✅ `URLSearchParams` menyusun query parameter dengan aman.
 
-Berikutnya kita sambungkan kotak cari dan tombol filter ke parameter ini — state berubah, request berangkat, daftar berganti.
+Berikutnya, kita sambungkan kotak pencarian dan pilihan status ke parameter tersebut.

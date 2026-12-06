@@ -4,7 +4,7 @@ export type Todo = {
   selesai: boolean;
 };
 
-export type StatusTodo = "semua" | "belum" | "selesai";
+export type StatusTodo = "true" | "false";
 
 export type DaftarTodos = {
   todos: Todo[];

@@ -12,10 +12,10 @@ previews:
 
 # Quiz — cek pemahamanmu
 
-Ada **8 soal pilihan ganda** tentang parameter query, filter di server, debounce, pagination, dan keadaan kosong. Kerjakan di panel Preview.
+Ada **8 soal pilihan ganda** tentang parameter query, filter di server, debounce, pagination, dan hasil kosong. Kerjakan di panel Preview.
 
 - Pilih satu jawaban untuk setiap soal.
-- Jawaban langsung dinilai. Jika jawabanmu belum tepat, quiz menunjukkan jawaban yang benar dan alasannya.
-- Setelah soal terakhir, kamu bisa melihat skor dan mengulang quiz.
+- Jawaban langsung dinilai. Jika jawabanmu belum tepat, kuis menunjukkan jawaban yang benar dan alasannya.
+- Setelah soal terakhir, kamu bisa melihat skor dan mengulang kuis.
 
-Quiz ini adalah latihan mandiri. Setelah selesai, buka tugas dan lanjutkan project yang sama dari pertemuan sebelumnya.
+Kuis ini untuk mengecek pemahamanmu. Setelah selesai, buka tugas dan lanjutkan project yang sama dari pertemuan sebelumnya.

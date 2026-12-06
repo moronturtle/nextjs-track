@@ -1,17 +1,19 @@
 ---
 type: lesson
-title: "Cari dan filter ke server"
+title: "Cari dan filter daftar Todo"
 template: baca
 previews: false
 terminal: false
-focus: /project/contexts/todo-context.tsx
+focus: /project/lib/debounce.ts
 ---
 
-# Langkah 2: kotak cari dan filter tersambung ke server
+# Langkah 2: cari dan filter daftar Todo
 
-Sekarang `q` dan `status` menjadi state — setiap berubah, request baru berangkat dan daftar berganti. Buka `project/contexts/todo-context.tsx`.
+Pada langkah sebelumnya, kita sudah mengenal query `q` untuk mencari Todo dan `status` untuk memilih tugas yang selesai atau belum selesai. Sekarang, kita pakai kedua nilai itu dari kotak pencarian dan filter status.
 
-## Provider memegang parameter pencarian
+**State** adalah nilai yang React simpan agar tampilan dapat diperbarui saat pengguna berinteraksi. Buka `project/contexts/todo-context.tsx` — Context ini menyimpan daftar Todo, kata pencarian, status filter, dan fungsi yang dipakai komponen halaman.
+
+## Simpan kata pencarian dan pilihan status di Context
 
 ```tsx
 const [q, setQ] = useState("");
@@ -30,68 +32,101 @@ const muat = useCallback(async () => {
     setSedangMemuat(false);
   }
 }, [q, status]);
+```
+
+Urutannya seperti ini:
+
+1. Kamu mengetik di kotak pencarian → `setQ` menyimpan kata yang baru.
+2. `q` atau `status` berubah → daftar dependency `[q, status]` membuat React memperbarui fungsi `muat` dengan nilai terbaru.
+3. Saat `muat` berubah, React menjalankan `useEffect` lagi dan menjadwalkan pemanggilan setelah jeda 300 milidetik.
+4. Jika tidak ada perubahan baru selama jeda, `muat` meminta data dari server.
+5. `muat` menyimpan daftar Todo dan jumlah hasil dari respons server ke state.
+
+`Context` menyediakan `q` dan `status` untuk kotak pencarian dan daftar. Dengan begitu, keduanya memakai nilai yang sama tanpa meneruskan props lewat komponen perantara.
+
+## Gunakan debounce pada pencarian
+
+Setiap huruf yang kamu ketik mengubah nilai `q`. Jika aplikasi langsung meminta data pada setiap perubahan, satu kata pencarian bisa menghasilkan banyak permintaan ke server.
+
+**Debounce** menunggu sampai tidak ada perubahan selama waktu tertentu sebelum menjalankan fungsi. Jika ada perubahan baru sebelum jeda habis, jadwal sebelumnya dibatalkan dan hitungan waktunya dimulai lagi.
+
+Fungsi `debounce` ada di `project/lib/debounce.ts` — fungsi bantu yang bisa dipakai ulang tanpa menyalin kodenya. Panggil `debounce(fungsi, jeda)`. Hasilnya adalah fungsi baru yang bisa dipanggil seperti fungsi biasa. Contoh kecil ini memakai fungsi bernama `kirimPencarian` untuk melihat aturan pakainya:
+
+```ts
+const kirimPencarian = debounce((kata: string) => {
+  console.log("Kata pencarian:", kata);
+}, 300);
+
+kirimPencarian("bela"); // menjadwalkan pemanggilan
+kirimPencarian("belajar"); // mengganti jadwal sebelumnya
+
+kirimPencarian.cancel(); // menghentikan timer, callback tidak jadi dipanggil
+kirimPencarian.flush(); // menjalankan callback sekarang, tanpa menunggu jeda
+```
+
+- Setiap kali fungsi hasil `debounce` dipanggil, callback dijadwalkan untuk dijalankan setelah `delay` milidetik. Panggilan baru sebelum jeda habis mengganti jadwal sebelumnya.
+- `cancel()` menghentikan timer tanpa menjalankan callback.
+- `flush()` menjalankan callback segera, sebelum timer selesai.
+
+Di dalamnya, `debounce` memakai `setTimeout` untuk membuat jadwal dan `clearTimeout` untuk membatalkannya. Tipe `Args` menjaga agar fungsi hasil debounce menerima argumen yang sama dengan callback. Pada contoh di atas, argumennya tetap berupa `kata` bertipe `string`.
+
+`kirimPencarian` hanya contoh untuk membaca API helper. Di project Todo, fungsi yang dibungkus bukan `kirimPencarian`, melainkan `muat` di `project/contexts/todo-context.tsx` — fungsi yang meminta daftar Todo dari server. Di dalam `muat`, baris `api.bacaTodos(OWNER, { q, status })` memanggil fungsi di `lib/todo-api.ts`. Fungsi itu menyusun URL, lalu memakai `fetch` untuk meminta data dari server.
+
+```tsx
+import { debounce } from "@/lib/debounce";
 
 useEffect(() => {
-  const timer = setTimeout(muat, 300);
-  return () => clearTimeout(timer);
+  const muatDenganJeda = debounce(muat, 300);
+  muatDenganJeda();
+  return muatDenganJeda.cancel;
 }, [muat]);
 ```
 
-Alurnya berantai:
+- `debounce(muat, 300)` membuat fungsi pencarian yang menunggu 300 milidetik.
+- `muatDenganJeda()` menjadwalkan pemanggilan `muat`.
+- `return muatDenganJeda.cancel` membatalkan jadwal lama saat `q` atau `status` berubah lagi. React lalu menjadwalkan pemanggilan baru dengan nilai terbaru.
 
-1. Kamu mengetik di kotak cari → `setQ` berubah.
-2. `muat` dibuat ulang (dependency `[q, status]`) → `useEffect` berjalan.
-3. `muat` mengirim request dengan `?q=...&status=...` → hasil masuk `setTodos`.
+:::warning {title="Buat debounce di dalam useEffect atau useMemo"}
+`debounce` menyimpan timer di variabel miliknya sendiri. Jangan menulis `const cari = debounce(...)` langsung di dalam fungsi komponen karena setiap render akan membuat fungsi dan timer baru. Buat fungsi debounce di dalam `useEffect` seperti contoh, atau di `useMemo` jika fungsi itu dipakai oleh event handler.
+:::
 
-`q` dan `status` ikut dibagikan lewat Context — komponen mana pun bisa mengubah pencariannya.
+## Muat ulang daftar setelah Todo berubah
 
-## Jeda 300 ms: debounce
-
-Perhatikan `setTimeout(muat, 300)` di `useEffect`. Teknik ini namanya **debounce** — "tunggu sebentar, batalkan kalau ada yang baru":
-
-- Kamu mengetik "b" → timer 300 ms mulai.
-- Sebelum habis kamu mengetik "be" → timer lama **dibatalkan** (`clearTimeout` saat cleanup), timer baru mulai.
-- Request baru berangkat setelah kamu berhenti mengetik 300 ms.
-
-Tanpa debounce, setiap huruf = satu request. Mengetik "belajar" mengirim 7 request yang 6 di antaranya tidak berguna.
-
-## Setelah mengubah, minta ulang
-
-`tambahTodo`, `ubahSelesai`, dan `hapusTodo` sekarang memanggil `muat()` setelah request-nya sukses — bukan menyunting `todos` sendiri:
+Setelah Todo berhasil ditambah, diubah, atau dihapus, Context memanggil `muat()` untuk meminta daftar terbaru:
 
 ```tsx
 const tambahTodo = useCallback(async (teks: string) => {
   await api.tambahTodo(OWNER, teks);
-  await muat(); // minta ulang daftar terbaru dari server
+  await muat();
 }, [muat]);
 ```
 
-Kenapa? Karena daftar sekarang **milik server** — filter `status` atau kata `q` yang sedang aktif menentukan apa yang tampil. Cara paling pasti agar layar selalu benar adalah minta ulang ke server setelah setiap perubahan.
+`muat()` meminta daftar terbaru setelah perubahan berhasil disimpan. Karena `muat` memakai `q` dan `status` yang aktif, hasil yang tampil tetap sesuai dengan pencarian dan filter saat ini.
 
-## TodoApp tinggal menyambungkan
+## Hubungkan pencarian dan filter ke Context
 
-Di `app/todo/_components/todo-app.tsx`, filter `useMemo` lokal digantikan kotak cari + tombol status yang mengubah state di Context:
+`project/app/todo/_components/todo-app.tsx` — komponen lokal yang menyusun halaman Todo — menghubungkan kotak pencarian dan pilihan filter ke Context:
 
 ```tsx
 const { todos, sedangMemuat, error, q, setQ, status, setStatus } = useTodos();
 
-<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari tugas..." />
+<input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Cari tugas..." />
 <TodoFilter pilihan={status} saatPilih={setStatus} />
 ```
 
-Daftar `todos` dari Context sudah hasil saringan server — tidak perlu `useMemo` lagi. Dan ada keadaan baru yang perlu tampilan sendiri: **hasil kosong** — server menjawab `todos: []` saat pencarian tidak menemukan apa pun. `TodoList` sudah menampilkannya.
+Daftar `todos` sudah disaring oleh server, jadi `TodoApp` tidak perlu menyaring ulang dengan `useMemo`.
 
-## Buktikan sendiri
+## Coba di project-mu
 
-- Buka DevTools → Network → ketik pelan-pelan di kotak cari — request baru berangkat hanya setelah kamu berhenti mengetik.
-- Tekan "Belum selesai" → request berisi `status=belum` → daftar hanya berisi yang belum.
-- Cari kata yang tidak ada → server menjawab `todos: []` → layar menampilkan keadaan kosong.
+- Ketik kata di kotak pencarian, lalu berhenti sejenak. Periksa tab Network: URL permintaan memuat kata terbaru pada `q=...`.
+- Pilih "Belum selesai". URL memuat `status=false`, dan daftar hanya berisi tugas dengan `selesai: false`.
+- Ketik kata yang tidak ada. Server mengirim `todos: []`. Pesan untuk hasil kosong akan kita tampilkan pada Langkah 4.
 
 ## Ringkasan
 
-- ✅ `q` dan `status` jadi state di Context → berubah → refetch.
-- ✅ Debounce 300 ms menahan request sampai pengguna berhenti mengetik.
-- ✅ Mutasi memanggil `muat()` — minta ulang daftar lebih pasti daripada menyunting state sendiri.
-- ✅ Hasil kosong adalah keadaan sah yang perlu tampilannya sendiri.
+- ✅ Context menyimpan kata pencarian dan pilihan status.
+- ✅ Fungsi global `debounce` menunggu 300 milidetik setelah perubahan terakhir.
+- ✅ Setelah data berubah, aplikasi meminta daftar terbaru dari server.
+- ✅ `TodoApp` menghubungkan kontrol halaman dengan Context.
 
-Daftar sudah bisa dicari dan difilter. Berikutnya: pagination — supaya seribu tugas tidak ditampilkan sekaligus.
+Pencarian dan filter sekarang mengubah permintaan ke server. Berikutnya, kita tampilkan hasilnya per halaman.

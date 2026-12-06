@@ -1,16 +1,7 @@
-import type { Todo } from "@/types/todo";
+import type { DaftarTodos, FilterTodo, Todo } from "@/types/todo";
 
 // Alamat server latihan. Ganti dengan alamat yang diberikan mentor.
 export const API_URL = "http://localhost:3001";
-
-// Server membungkus jawaban dengan info tambahan: jumlah data dan halaman.
-export type DaftarTodos = {
-  todos: Todo[];
-  total: number;
-  page: number;
-  limit: number;
-  totalHalaman: number;
-};
 
 async function kirimRequest(alamat: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`${API_URL}${alamat}`, init);
@@ -22,11 +13,12 @@ async function kirimRequest(alamat: string, init?: RequestInit): Promise<Respons
 
 export async function bacaTodos(
   owner: string,
-  opsi: { q?: string; status?: string; page?: number; limit?: number } = {},
+  opsi: { q?: string; status?: FilterTodo; page?: number; limit?: number } = {},
 ): Promise<DaftarTodos> {
   const params = new URLSearchParams({ owner });
   if (opsi.q) params.set("q", opsi.q);
-  if (opsi.status && opsi.status !== "semua") params.set("status", opsi.status);
+  if (opsi.status === "belum") params.set("status", "false");
+  if (opsi.status === "selesai") params.set("status", "true");
   if (opsi.page) params.set("page", String(opsi.page));
   if (opsi.limit) params.set("limit", String(opsi.limit));
 
