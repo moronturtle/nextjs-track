@@ -1,12 +1,31 @@
-// Contoh penerjemahan desain kartu tugas ke class Tailwind.
-export default function KartuTugas() {
+import Lencana from "./lencana";
+import Tombol from "./tombol";
+
+export default function KartuTugas({
+  teks,
+  selesai,
+}: {
+  teks: string;
+  selesai: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
-      <input type="checkbox" className="h-4 w-4" />
-      <span className="flex-1 text-sm text-slate-900">Belajar fetch</span>
-      <button type="button" className="text-sm font-medium text-rose-600">
+    <li className="flex w-full items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
+      <input
+        type="checkbox"
+        defaultChecked={selesai}
+        className="h-4 w-4 accent-indigo-600"
+      />
+      <span
+        className={`min-w-0 flex-1 text-sm ${
+          selesai ? "text-slate-400 line-through" : "text-slate-900"
+        }`}
+      >
+        {teks}
+      </span>
+      <Lencana varian={selesai ? "selesai" : "belum"} teks={selesai ? "Selesai" : "Belum"} />
+      <Tombol varian="bahaya" type="button">
         Hapus
-      </button>
-    </div>
+      </Tombol>
+    </li>
   );
 }

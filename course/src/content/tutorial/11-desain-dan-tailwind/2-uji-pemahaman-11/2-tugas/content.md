@@ -1,32 +1,38 @@
 ---
 type: lesson
-title: "Tugas: design system kecil"
+title: "Tugas: mengikuti desain Figma"
 template: baca
 previews: false
 terminal: false
 editor: false
 ---
 
-# Tugas: design system kecil
+# Tugas: mengikuti desain Figma
 
 Lanjutkan **project yang sama** dari tugas pertemuan 01 sampai 10. Jangan membuat project atau repo baru.
 
 ## Yang dibuat
 
-Rapikan tampilan aplikasi Todo dengan design system kecil buatanmu sendiri:
+Buka tautan file `Todo — handoff` yang dibagikan mentor, lalu terapkan desainnya ke aplikasi Todo sungguhan — halaman yang selama ini membaca dan mengubah data lewat server:
 
-- Buat `components/tombol.tsx` dengan minimal dua varian (misalnya `utama` dan `bahaya`) — class dasar ditulis sekali, warna dipilih lewat prop `varian` seperti di materi.
-- Buat `components/lencana.tsx` untuk label status "Selesai" / "Belum" — atau komponen varian lain yang masuk akal di aplikasimu (misalnya komponen `Kartu` untuk bingkai konten).
-- Terapkan komponen itu ke `todo-form.tsx`, `todo-item.tsx`, `todo-filter.tsx`, dan `todo-pagination.tsx` — ganti gaya lama (`todo.module.css` atau style inline) dengan class Tailwind yang konsisten.
-- Pilih satu **warna utama** dan pakai di semua elemen interaktif (tombol utama, checkbox `accent-*`, tautan aktif) — satu keputusan warna, dipakai di mana-mana.
-- Tetapkan juga satu skala teks: misalnya `text-sm` untuk isi, `text-lg font-semibold` untuk judul kartu — pakai konsisten di seluruh halaman Todo.
+- Buka halaman `Layar` di Figma dan baca spesifikasinya: frame 640 px dengan padding 24 px, gap 16 px, latar `#F1F5F9`, radius 12 px; kartu putih dengan padding 12 px dan radius 8 px; form dengan gap 12 px.
+- Terapkan ke komponen aplikasi — `todo-app.tsx`, `todo-form.tsx`, `todo-list.tsx`, dan `todo-item.tsx` — sampai tampilan web mengikuti frame `Layar`. Gaya lama (`todo.module.css` atau style inline) diganti dengan class Tailwind.
+- Komponen varian `Tombol` dan `Lencana` dari materi dipakai di dalamnya — tombol `Tambah` memakai varian `utama`, tombol `Hapus` varian `bahaya`, dan status tugas memakai lencana `selesai`/`belum`.
+
+Kamu boleh memilih salah satu cara menulis nilai dari dua yang ada di materi:
+
+- **Padanan token** seperti folder `components/` — `gap-4`, `rounded-xl`, `bg-slate-100`.
+- **Nilai literal** seperti folder `components-literal/` — `gap-[16px]`, `rounded-[12px]`, `bg-[#F1F5F9]`.
+
+Pilih satu dan pakai konsisten — jangan setengah token, setengah literal dalam satu komponen. Nilai yang tidak punya padanan (misalnya `max-w-[640px]`, `h-[480px]`, `leading-[17px]`) tetap boleh ditulis dengan kurung siku di kedua pilihan.
+
+Yang tidak berubah: `contexts/todo-context.tsx` dan `lib/todo-api.ts` — alur data (GET, POST, PATCH, DELETE) tetap seperti pertemuan sebelumnya.
 
 ## Buktikan sendiri
 
-- Ubah warna `utama` di `tombol.tsx` → semua tombol utama berubah sekaligus.
-- Hover tombol → ada perubahan warna (`hover:`).
-- Form yang sedang mengirim → tombol pudar (`disabled:opacity-50`).
-- Daftar selesai → teks dicoret dan pudar (`line-through` + warna pudar).
+- Buka halaman Todo di browser dan frame `Layar` di Figma berdampingan → susunan, jarak, warna, dan ukuran teks cocok.
+- Ubah warna utama di satu tempat (varian `utama` di `tombol.tsx`) → semua tombol utama berubah sekaligus. Kalau kamu memilih versi literal, perhatikan bahwa nilainya tersebar di banyak tempat — itulah alasan token lebih mudah dirawat.
+- Tambah tugas lewat form → tampil di daftar (POST berjalan). Centang tugas → teks dicoret dan lencananya berubah (PATCH berjalan). Hapus tugas → hilang dari daftar (DELETE berjalan).
 
 ## Periksa project
 
@@ -39,12 +45,12 @@ npx tsc --noEmit
 ## Kriteria selesai
 
 - [ ] Saya melanjutkan project yang sama dari pertemuan 01–10.
-- [ ] Ada minimal satu komponen dengan prop `varian` yang dipakai di 3+ tempat.
-- [ ] Satu warna utama dipakai konsisten di elemen interaktif.
-- [ ] Komponen Todo memakai class Tailwind — tidak ada campuran style lama yang tertinggal setengah.
-- [ ] State variant (`hover:`, `disabled:`) terlihat berfungsi.
-- [ ] Semua fitur dari pertemuan sebelumnya tetap berjalan.
+- [ ] Tampilan halaman Todo mengikuti frame `Layar` di Figma — padding, gap, warna, dan radius cocok.
+- [ ] Satu cara menulis nilai dipakai konsisten: padanan token **atau** nilai literal.
+- [ ] Komponen varian `Tombol` dan `Lencana` dipakai di aplikasi.
+- [ ] Semua fitur dari pertemuan sebelumnya tetap berjalan — tambah, centang, edit, hapus, dan halaman detail.
 - [ ] Lint dan pemeriksaan TypeScript selesai tanpa error.
+- [ ] Tangkapan layar halaman Todo terlampir di deskripsi pull request — bonus kalau disandingkan dengan frame `Layar` di Figma.
 
 ## Cara mengumpulkan
 
@@ -58,7 +64,9 @@ git commit -m "Tugas 11"
 git push -u origin tugas-11
 ```
 
-Buat pull request dari `tugas-11` ke `main` (atau `master`), lalu tulis komentar di thread pengumpulan dengan format `[nama]_[link PR]`.
+Buat pull request dari `tugas-11` ke `main` (atau `master`). Di deskripsi pull request, lampirkan **tangkapan layar (screenshot)** halaman Todo — kalau bisa disandingkan dengan frame `Layar` di Figma supaya mentor mudah membandingkan. Caranya seret file gambar ke kolom deskripsi PR di GitHub, dan gambar itu langsung tampil di PR. File screenshot tidak perlu dimasukkan ke repo — mentor akan melihatnya saat membuka link PR-mu.
+
+Terakhir, tulis komentar di thread pengumpulan dengan format `[nama]_[link PR]`.
 
 **[→ Buka thread pengumpulan tugas 11](/pengumpulan?t=tugas-11)**
 

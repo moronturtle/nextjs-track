@@ -29,9 +29,9 @@ export default function TodoForm({
   }
 
   return (
-    <form onSubmit={kirim} className="flex gap-2">
+    <form onSubmit={kirim} className="flex w-full items-center gap-3">
       <input
-        className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+        className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm leading-[19px] placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
         value={teks}
         onChange={(event) => setTeks(event.target.value)}
         placeholder="Tugas baru..."

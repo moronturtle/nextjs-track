@@ -16,7 +16,7 @@ function TodoItem({
   saatDihapus: (id: number) => void;
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
+    <li className="flex w-full items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
       <input
         type="checkbox"
         checked={todo.selesai}
@@ -25,7 +25,7 @@ function TodoItem({
       />
       <Link
         href={`/todo/${todo.id}`}
-        className={`flex-1 text-sm ${
+        className={`min-w-0 flex-1 text-sm ${
           todo.selesai ? "text-slate-400 line-through" : "text-slate-900"
         }`}
       >
