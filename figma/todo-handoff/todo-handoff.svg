@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <rect id="Canvas" width="1600" height="1120" fill="#f1f5f9"/>
+
+  <g id="Presentation-heading" font-family="Inter, Arial, sans-serif">
+    <rect x="80" y="74" width="11" height="11" rx="5.5" fill="#4f46e5"/>
+    <text x="105" y="84" fill="#64748b" font-size="13" font-weight="600" letter-spacing="1.8">HSI / FRONTEND STUDIO / PERTEMUAN 11</text>
+    <text x="80" y="142" fill="#0f172a" font-size="42" font-weight="700" letter-spacing="-1.5">Dari Figma ke tampilan web.</text>
+    <text x="82" y="178" fill="#64748b" font-size="17">Baca spesifikasinya. Tulis kodenya. Cocokkan hasilnya.</text>
+    <rect x="1252" y="92" width="268" height="38" rx="19" fill="#e0e7ff"/>
+    <text x="1386" y="116" fill="#4338ca" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1">DESIGN HANDOFF · TODO</text>
+  </g>
+
+  <g id="Web-frame" font-family="Inter, Arial, sans-serif">
+    <rect x="80" y="224" width="910" height="814" rx="22" fill="#ffffff"/>
+    <path d="M102 224H968a22 22 0 0 1 22 22v42H80v-42a22 22 0 0 1 22-22Z" fill="#f8fafc"/>
+    <circle cx="111" cy="246" r="5" fill="#fda4af"/>
+    <circle cx="129" cy="246" r="5" fill="#fcd34d"/>
+    <circle cx="147" cy="246" r="5" fill="#86efac"/>
+    <rect x="355" y="234" width="360" height="24" rx="12" fill="#ffffff"/>
+    <text x="535" y="250" fill="#94a3b8" font-size="10" text-anchor="middle">web preview · /demo/todo-desain</text>
+
+    <text x="120" y="332" fill="#4f46e5" font-size="27" font-weight="700">Materi 11 — Layar Todo hasil handoff Figma</text>
+    <text x="120" y="365" fill="#64748b" font-size="14">Komponen, varian, dan jarak yang dibaca dari desain Figma.</text>
+    <text x="120" y="386" fill="#64748b" font-size="14">Hasil akhirnya diperiksa berdampingan dengan frame desain.</text>
+
+    <rect x="120" y="414" width="830" height="574" rx="12" fill="#f1f5f9"/>
+    <text x="148" y="458" fill="#0f172a" font-size="18" font-weight="600">Todo</text>
+
+    <rect x="148" y="480" width="610" height="38" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="160" y="504" fill="#94a3b8" font-size="14">Tugas baru...</text>
+    <rect x="770" y="480" width="152" height="38" rx="6" fill="#4f46e5"/>
+    <text x="846" y="504" fill="#ffffff" font-size="14" font-weight="500" text-anchor="middle">Tambah</text>
+
+    <g id="Todo-item-belum">
+      <rect x="148" y="536" width="774" height="58" rx="8" fill="#0f172a" opacity="0.035"/>
+      <rect x="148" y="535" width="774" height="58" rx="8" fill="#ffffff"/>
+      <rect x="160" y="556" width="16" height="16" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="188" y="570" fill="#0f172a" font-size="14">Belajar fetch</text>
+      <rect x="695" y="551" width="61" height="26" rx="13" fill="#fef3c7"/>
+      <text x="725.5" y="568" fill="#b45309" font-size="12" font-weight="500" text-anchor="middle">Belum</text>
+      <rect x="768" y="547" width="142" height="34" rx="6" fill="#e11d48"/>
+      <text x="839" y="569" fill="#ffffff" font-size="14" font-weight="500" text-anchor="middle">Hapus</text>
+    </g>
+
+    <g id="Todo-item-selesai">
+      <rect x="148" y="606" width="774" height="58" rx="8" fill="#0f172a" opacity="0.035"/>
+      <rect x="148" y="605" width="774" height="58" rx="8" fill="#ffffff"/>
+      <rect x="160" y="626" width="16" height="16" rx="3" fill="#4f46e5"/>
+      <path d="M164 634l3 3 6-7" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="188" y="640" fill="#94a3b8" font-size="14" text-decoration="line-through">Rapikan tampilan</text>
+      <rect x="695" y="621" width="68" height="26" rx="13" fill="#d1fae5"/>
+      <text x="729" y="638" fill="#047857" font-size="12" font-weight="500" text-anchor="middle">Selesai</text>
+      <rect x="768" y="617" width="142" height="34" rx="6" fill="#e11d48"/>
+      <text x="839" y="639" fill="#ffffff" font-size="14" font-weight="500" text-anchor="middle">Hapus</text>
+    </g>
+
+    <g id="Todo-item-belum-2">
+      <rect x="148" y="676" width="774" height="58" rx="8" fill="#0f172a" opacity="0.035"/>
+      <rect x="148" y="675" width="774" height="58" rx="8" fill="#ffffff"/>
+      <rect x="160" y="696" width="16" height="16" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+      <text x="188" y="710" fill="#0f172a" font-size="14">Baca dokumentasi API</text>
+      <rect x="695" y="691" width="61" height="26" rx="13" fill="#fef3c7"/>
+      <text x="725.5" y="708" fill="#b45309" font-size="12" font-weight="500" text-anchor="middle">Belum</text>
+      <rect x="768" y="687" width="142" height="34" rx="6" fill="#e11d48"/>
+      <text x="839" y="709" fill="#ffffff" font-size="14" font-weight="500" text-anchor="middle">Hapus</text>
+    </g>
+
+    <text x="148" y="774" fill="#64748b" font-size="14">2 tugas belum selesai · Halaman 1 dari 1</text>
+    <rect x="120" y="831" width="830" height="1" fill="#e2e8f0"/>
+    <text x="148" y="866" fill="#64748b" font-size="12" font-weight="600" letter-spacing="1">HASIL YANG DICOCOKKAN KE FRAME FIGMA</text>
+    <text x="148" y="896" fill="#334155" font-size="14">Susunan · jarak · warna · ukuran teks · keadaan selesai</text>
+    <rect x="148" y="920" width="249" height="34" rx="17" fill="#ecfdf5"/>
+    <circle cx="166" cy="937" r="5" fill="#10b981"/>
+    <text x="180" y="941" fill="#047857" font-size="12" font-weight="600">Kode Tailwind: p-3 · gap-3 · rounded-lg</text>
+  </g>
+
+  <g id="Handoff-specifications" font-family="Inter, Arial, sans-serif">
+    <rect x="1020" y="224" width="500" height="814" rx="22" fill="#ffffff"/>
+    <text x="1060" y="274" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="1.5">INSPECTOR / HANDOFF</text>
+    <text x="1060" y="310" fill="#0f172a" font-size="24" font-weight="700">Kartu / Tugas</text>
+    <text x="1060" y="337" fill="#64748b" font-size="14">Klik komponen ini di Figma untuk membaca nilai.</text>
+
+    <rect x="1060" y="365" width="420" height="84" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+    <rect x="1076" y="391" width="16" height="16" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+    <text x="1104" y="404" fill="#0f172a" font-size="14">Belajar fetch</text>
+    <rect x="1285" y="385" width="57" height="26" rx="13" fill="#fef3c7"/>
+    <text x="1313.5" y="402" fill="#b45309" font-size="12" font-weight="500" text-anchor="middle">Belum</text>
+    <rect x="1354" y="381" width="110" height="34" rx="6" fill="#e11d48"/>
+    <text x="1409" y="403" fill="#ffffff" font-size="14" font-weight="500" text-anchor="middle">Hapus</text>
+
+    <text x="1060" y="492" fill="#0f172a" font-size="15" font-weight="700">SPESIFIKASI VISUAL</text>
+    <line x1="1060" y1="508" x2="1480" y2="508" stroke="#e2e8f0"/>
+    <text x="1060" y="539" fill="#64748b" font-size="13">Layout</text>
+    <text x="1480" y="539" fill="#0f172a" font-size="13" font-weight="600" text-anchor="end">Horizontal · center</text>
+    <text x="1060" y="574" fill="#64748b" font-size="13">Gap</text>
+    <text x="1480" y="574" fill="#0f172a" font-size="13" font-weight="600" text-anchor="end">12 px / Tailwind gap-3</text>
+    <text x="1060" y="609" fill="#64748b" font-size="13">Padding</text>
+    <text x="1480" y="609" fill="#0f172a" font-size="13" font-weight="600" text-anchor="end">12 px / Tailwind p-3</text>
+    <text x="1060" y="644" fill="#64748b" font-size="13">Corner radius</text>
+    <text x="1480" y="644" fill="#0f172a" font-size="13" font-weight="600" text-anchor="end">8 px / rounded-lg</text>
+    <text x="1060" y="679" fill="#64748b" font-size="13">Teks</text>
+    <text x="1480" y="679" fill="#0f172a" font-size="13" font-weight="600" text-anchor="end">14 px / text-sm</text>
+    <text x="1060" y="714" fill="#64748b" font-size="13">Latar</text>
+    <text x="1480" y="714" fill="#0f172a" font-size="13" font-weight="600" text-anchor="end">#FFFFFF / bg-white</text>
+
+    <text x="1060" y="770" fill="#0f172a" font-size="15" font-weight="700">TOKEN WARNA</text>
+    <line x1="1060" y1="786" x2="1480" y2="786" stroke="#e2e8f0"/>
+    <circle cx="1070" cy="815" r="7" fill="#4f46e5"/>
+    <text x="1090" y="820" fill="#334155" font-size="13">Utama</text>
+    <text x="1480" y="820" fill="#64748b" font-size="13" text-anchor="end">indigo-600 · #4F46E5</text>
+    <circle cx="1070" cy="848" r="7" fill="#e11d48"/>
+    <text x="1090" y="853" fill="#334155" font-size="13">Bahaya</text>
+    <text x="1480" y="853" fill="#64748b" font-size="13" text-anchor="end">rose-600 · #E11D48</text>
+    <circle cx="1070" cy="881" r="7" fill="#0f172a"/>
+    <text x="1090" y="886" fill="#334155" font-size="13">Teks</text>
+    <text x="1480" y="886" fill="#64748b" font-size="13" text-anchor="end">slate-900 · #0F172A</text>
+    <circle cx="1070" cy="914" r="7" fill="#d1fae5"/>
+    <text x="1090" y="919" fill="#334155" font-size="13">Selesai</text>
+    <text x="1480" y="919" fill="#64748b" font-size="13" text-anchor="end">emerald-100 / 700</text>
+
+    <rect x="1060" y="950" width="420" height="54" rx="10" fill="#eef2ff"/>
+    <text x="1080" y="974" fill="#4338ca" font-size="12" font-weight="700">TUJUAN FE</text>
+    <text x="1080" y="992" fill="#4338ca" font-size="12">Terjemahkan spesifikasi ini sampai web cocok.</text>
+  </g>
+
+  <text x="80" y="1080" fill="#94a3b8" font-family="Inter, Arial, sans-serif" font-size="11">HSI · Design handoff study · frame dan token dibuat untuk dibaca lalu diterapkan ke Tailwind</text>
+  <text x="1520" y="1080" fill="#94a3b8" font-family="Inter, Arial, sans-serif" font-size="11" text-anchor="end">01 / 01</text>
+</svg>

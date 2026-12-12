@@ -1,0 +1,13 @@
+{
+  "name": "HSI — Todo Handoff",
+  "id": "hsi-todo-handoff-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "capabilities": [],
+  "enableProposedApi": false,
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}
