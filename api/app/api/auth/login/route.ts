@@ -1,4 +1,5 @@
-import { buatToken } from "@/lib/auth";
+import { UMUR_AKSES_DETIK, buatTokenAkses } from "@/lib/auth";
+import { terbitkanRefresh } from "@/lib/refresh";
 import { jsonDenganCors, preflight } from "@/lib/cors";
 import { verifikasiUser } from "@/lib/users";
 
@@ -38,8 +39,14 @@ export async function POST(request: Request) {
     return jsonDenganCors(request, { error: "nama atau password salah" }, { status: 401 });
   }
 
-  const token = await buatToken(cocok);
-  return jsonDenganCors(request, { token, nama: cocok });
+  const accessToken = await buatTokenAkses(cocok);
+  const refreshToken = await terbitkanRefresh(cocok);
+  return jsonDenganCors(request, {
+    accessToken,
+    refreshToken,
+    nama: cocok,
+    expiresIn: UMUR_AKSES_DETIK,
+  });
 }
 
 export async function OPTIONS(request: Request) {

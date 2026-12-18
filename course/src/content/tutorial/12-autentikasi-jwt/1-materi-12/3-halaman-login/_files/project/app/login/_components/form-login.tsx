@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { daftar, masuk } from "@/lib/auth";
+import { masuk } from "@/lib/auth";
 
 export default function FormLogin() {
-  const [mode, setMode] = useState<"masuk" | "daftar">("masuk");
   const [nama, setNama] = useState("");
   const [password, setPassword] = useState("");
   const [sedangMasuk, setSedangMasuk] = useState(false);
@@ -17,8 +17,7 @@ export default function FormLogin() {
     setSedangMasuk(true);
     setError(null);
     try {
-      if (mode === "daftar") await daftar(nama.trim(), password);
-      else await masuk(nama.trim(), password);
+      await masuk(nama.trim(), password);
       window.location.assign("/todo");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal");
@@ -31,9 +30,7 @@ export default function FormLogin() {
       onSubmit={kirim}
       className="w-full max-w-xs rounded-lg bg-white p-6 shadow-sm"
     >
-      <h1 className="mb-4 text-lg font-semibold text-slate-900">
-        {mode === "masuk" ? "Masuk" : "Daftar"}
-      </h1>
+      <h1 className="mb-4 text-lg font-semibold text-slate-900">Masuk</h1>
       <input
         className="mb-3 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
         value={nama}
@@ -53,18 +50,14 @@ export default function FormLogin() {
         disabled={sedangMasuk}
         className="w-full rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
       >
-        {sedangMasuk ? "Memproses..." : mode === "masuk" ? "Masuk" : "Daftar"}
+        {sedangMasuk ? "Memproses..." : "Masuk"}
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          setMode(mode === "masuk" ? "daftar" : "masuk");
-          setError(null);
-        }}
-        className="mt-3 w-full text-center text-sm text-indigo-600 hover:underline"
+      <Link
+        href="/daftar"
+        className="mt-3 block w-full text-center text-sm text-indigo-600 hover:underline"
       >
-        {mode === "masuk" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
-      </button>
+        Belum punya akun? Daftar
+      </Link>
     </form>
   );
 }

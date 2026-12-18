@@ -33,8 +33,28 @@ const daftarEndpoint = [
   },
   {
     method: "POST",
+    path: "/api/auth/register",
+    keterangan: "Daftar akun — body { nama, password }, balas sepasang token",
+  },
+  {
+    method: "POST",
     path: "/api/auth/login",
-    keterangan: "Login latihan — body { nama, password }, balas token JWT",
+    keterangan: "Login — body { nama, password }, balas access + refresh token",
+  },
+  {
+    method: "POST",
+    path: "/api/auth/refresh",
+    keterangan: "Tukar refresh token — body { refreshToken }, rotasi sekali pakai",
+  },
+  {
+    method: "POST",
+    path: "/api/auth/logout",
+    keterangan: "Logout — body { refreshToken }, token dicabut di server",
+  },
+  {
+    method: "GET",
+    path: "/api/auth/me",
+    keterangan: "Profil pemilik token — butuh Authorization: Bearer <token>",
   },
 ];
 

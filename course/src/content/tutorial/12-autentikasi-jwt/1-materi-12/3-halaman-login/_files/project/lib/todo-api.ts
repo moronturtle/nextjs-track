@@ -1,4 +1,4 @@
-import { bacaToken } from "@/lib/auth";
+import { bacaTokenAkses, segarkan } from "@/lib/auth";
 import type { Todo } from "@/types/todo";
 
 // Alamat server latihan. Ganti dengan alamat yang diberikan mentor.
@@ -12,8 +12,12 @@ export type DaftarTodos = {
   totalHalaman: number;
 };
 
-async function kirimRequest(alamat: string, init?: RequestInit): Promise<Response> {
-  const token = bacaToken();
+async function kirimRequest(
+  alamat: string,
+  init?: RequestInit,
+  sudahCobaLagi = false,
+): Promise<Response> {
+  const token = bacaTokenAkses();
   const res = await fetch(`${API_URL}${alamat}`, {
     ...init,
     headers: {
@@ -21,6 +25,15 @@ async function kirimRequest(alamat: string, init?: RequestInit): Promise<Respons
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
+
+  // Access token kedaluwarsa → tukar refresh token sekali, lalu ulangi
+  // request yang sama dengan token baru — pengguna tidak merasa apa-apa.
+  if (res.status === 401 && !sudahCobaLagi && (await segarkan())) {
+    return kirimRequest(alamat, init, true);
+  }
+  if (res.status === 401) {
+    throw new Error("Sesi berakhir. Silakan login kembali.");
+  }
   if (!res.ok) {
     throw new Error(`Server menjawab ${res.status}`);
   }

@@ -55,6 +55,27 @@ export const spesifikasiOpenApi = {
           },
         },
       },
+      SesiToken: {
+        type: "object",
+        properties: {
+          accessToken: {
+            type: "string",
+            description:
+              "JWT umur pendek — kirim sebagai Authorization: Bearer <token>.",
+          },
+          refreshToken: {
+            type: "string",
+            description:
+              "Token sekali pakai untuk POST /api/auth/refresh. Berotasi — token lama hangus setelah dipakai.",
+          },
+          nama: { type: "string", example: "budi" },
+          expiresIn: {
+            type: "number",
+            description: "Umur access token dalam detik.",
+            example: 900,
+          },
+        },
+      },
     },
     parameters: {
       owner: {
@@ -341,7 +362,7 @@ export const spesifikasiOpenApi = {
       post: {
         summary: "Register akun baru",
         description:
-          "Membuat akun nama+password lalu langsung membalas token JWT — " +
+          "Membuat akun nama+password lalu langsung membalas sepasang token — " +
           "register sekaligus login. Password disimpan sebagai hash, " +
           "tidak pernah disimpan polos.",
         requestBody: {
@@ -361,16 +382,10 @@ export const spesifikasiOpenApi = {
         },
         responses: {
           "201": {
-            description: "Akun dibuat dan token JWT diterbitkan.",
+            description: "Akun dibuat dan sepasang token diterbitkan.",
             content: {
               "application/json": {
-                schema: {
-                  type: "object",
-                  properties: {
-                    token: { type: "string" },
-                    nama: { type: "string", example: "budi" },
-                  },
-                },
+                schema: { $ref: "#/components/schemas/SesiToken" },
               },
             },
           },
@@ -397,9 +412,11 @@ export const spesifikasiOpenApi = {
       post: {
         summary: "Login dengan nama dan password",
         description:
-          "Memverifikasi nama+password lalu membalas token JWT. Nama di dalam " +
-          "token menjadi owner untuk request berikutnya, jadi `?owner=` tidak " +
-          "perlu dikirim lagi.",
+          "Memverifikasi nama+password lalu membalas sepasang token: " +
+          "`accessToken` (JWT umur pendek, dikirim di header Authorization) " +
+          "dan `refreshToken` (sekali pakai, untuk menukar access token baru). " +
+          "Nama di dalam token menjadi owner untuk request berikutnya, jadi " +
+          "`?owner=` tidak perlu dikirim lagi.",
         requestBody: {
           required: true,
           content: {
@@ -417,16 +434,10 @@ export const spesifikasiOpenApi = {
         },
         responses: {
           "200": {
-            description: "Token JWT dan nama pemiliknya.",
+            description: "Sepasang token baru dan nama pemiliknya.",
             content: {
               "application/json": {
-                schema: {
-                  type: "object",
-                  properties: {
-                    token: { type: "string" },
-                    nama: { type: "string", example: "budi" },
-                  },
-                },
+                schema: { $ref: "#/components/schemas/SesiToken" },
               },
             },
           },
@@ -440,6 +451,119 @@ export const spesifikasiOpenApi = {
           },
           "401": {
             description: "Nama atau password salah.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/auth/refresh": {
+      post: {
+        summary: "Tukar refresh token dengan sepasang token baru",
+        description:
+          "Menukar refresh token yang masih sah dengan accessToken + refreshToken baru. " +
+          "Refresh token sekali pakai dan berotasi — memakai token lama yang sudah " +
+          "digantikan dijawab 401, supaya token curian ketahuan.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["refreshToken"],
+                properties: {
+                  refreshToken: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Sepasang token baru (a2 + r2).",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/SesiToken" },
+              },
+            },
+          },
+          "400": {
+            description: "refreshToken tidak dikirim.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+          "401": {
+            description: "Refresh token tidak valid atau sudah dipakai.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Error" },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/auth/logout": {
+      post: {
+        summary: "Logout dan cabut refresh token",
+        description:
+          "Menghapus refresh token di server supaya tidak bisa dipakai lagi. " +
+          "Client tetap wajib menghapus token yang disimpannya.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  refreshToken: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Refresh token dicabut (atau memang tidak dikenal).",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { ok: { type: "boolean", example: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/auth/me": {
+      get: {
+        summary: "Profil pemilik token",
+        description:
+          "Contoh endpoint terproteksi: membalas nama pemilik access token yang " +
+          "sah. Tanpa token atau token kedaluwarsa dijawab 401.",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Nama pemilik token.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { nama: { type: "string", example: "budi" } },
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Token tidak valid atau kedaluwarsa.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Error" },

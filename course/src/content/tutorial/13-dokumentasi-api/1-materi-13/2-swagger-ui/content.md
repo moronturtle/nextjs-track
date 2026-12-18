@@ -25,8 +25,8 @@ Klik `GET /api/todos`. Kamu akan melihat parameter seperti `owner`, `q`, `status
 Tombol **Try it out** membuka kolom untuk mengisi request. Kita akan mendapatkan token agar request berikutnya bisa memakai identitas akun.
 
 1. Jika belum punya akun latihan, buka `POST /api/auth/register`. Klik **Try it out**, lalu isi `{"nama":"budi","password":"rahasia123"}`.
-2. Klik **Execute**. Jika nama belum pernah dipakai, server membalas `201` dan mengirim token.
-3. Jika akun sudah ada, gunakan `POST /api/auth/login` dengan nama dan password yang sama. Login berhasil membalas `200` dan token.
+2. Klik **Execute**. Jika nama belum pernah dipakai, server membalas `201` dan mengirim sepasang token.
+3. Jika akun sudah ada, gunakan `POST /api/auth/login` dengan nama dan password yang sama. Login berhasil membalas `200` dan sepasang token.
 
 Kita bisa mencoba API dari browser tanpa menulis kode `fetch`.
 
@@ -34,7 +34,7 @@ Kita bisa mencoba API dari browser tanpa menulis kode `fetch`.
 
 Tombol **Authorize** membantu Swagger UI mengirim token pada request:
 
-1. Salin nilai `token` dari jawaban register atau login.
+1. Salin nilai `accessToken` dari jawaban register atau login.
 2. Klik **Authorize**, tempel token, lalu klik **Authorize** lagi.
 3. Coba `GET /api/todos`. Request akan membawa header `Authorization: Bearer <token>`. Server memakai nama di token untuk memilih daftar Todo.
 

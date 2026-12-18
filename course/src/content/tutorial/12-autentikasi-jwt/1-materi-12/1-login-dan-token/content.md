@@ -1,6 +1,6 @@
 ---
 type: lesson
-title: "Pertemuan 12 — Login dan token"
+title: "Login dan token"
 template: baca
 previews: false
 terminal: false
@@ -11,102 +11,125 @@ focus: /project/lib/auth.ts
 
 Selama ini aplikasimu memisahkan data lewat `?owner=nama`. Itu berhasil untuk latihan, tapi ada masalah besar: **siapa pun bisa mengaku sebagai siapa pun**. Request `?owner=budi` dari browser siapa saja membaca daftar milik budi — tidak ada pembuktian.
 
-Pertemuan ini menggantinya dengan cara yang benar-benar dipakai aplikasi nyata: **login, dapatkan token, kirim token di setiap request**.
+Pertemuan ini menggantinya dengan cara yang dipakai aplikasi nyata: **login, dapatkan sepasang token, kirim token di setiap request**.
 
 ## Dari "mengaku" menjadi "membuktikan"
 
 Alurnya seperti kartu anggota:
 
-1. Kamu membuat akun dulu (register), lalu mengirim namamu + passwordmu ke server — `POST /api/auth/login` dengan body `{"nama": "budi", "password": "rahasia123"}`.
-2. Server membuat **token** — sebuah teks panjang yang ditandatangani server, berisi namamu — dan membalas `{token, nama}`.
-3. Setiap request berikutnya menyertakan token itu di header `Authorization`.
+1. Kamu membuat akun (register), lalu mengirim nama + password ke server — `POST /api/auth/login` dengan body `{"nama": "budi", "password": "rahasia123"}`.
+2. Server membuat **token** dan membalas `{accessToken, refreshToken, nama, expiresIn}` — perhatikan, ada **dua** token.
+3. Setiap request berikutnya menyertakan access token di header `Authorization`.
 4. Server memeriksa tanda tangannya. Token palsu atau diubah → ditolak. Token asli → server tahu siapa pemiliknya.
 
 Bedanya dengan `?owner=`: parameter bisa diketik siapa saja; token hanya bisa dibuat oleh server. Mengubah isinya membuat tanda tangannya tidak cocok — server langsung tahu ada pemalsuan.
-
-## Apa itu JWT?
-
-Token yang dipakai server latihan kita berbentuk **JWT** (JSON Web Token) — standar token yang isinya JSON, ditandatangani secara kriptografi. Kalau kamu buka isinya, bentuknya tiga bagian dipisah titik:
-
-```text
-eyJhbGciOi... .eyJvd25lciI6ImJ1ZGkifQ .SflKxwRJSMeKK...
-   header          isi (payload)         tanda tangan
-```
-
-Bagian tengah berisi data — misalnya `{"owner": "budi"}`. Bagian ketiga adalah tanda tangan yang membuktikan isinya dibuat server dan tidak diubah. Kamu bisa menempelkan token di [jwt.io](https://jwt.io) untuk melihat isinya — **ingat, isinya bisa dibaca siapa saja; yang aman adalah pembuatannya**.
 
 ## Register dulu, baru login
 
 API latihan kita punya dua langkah — sama seperti aplikasi nyata:
 
-1. **Register** — membuat akun sekali: `POST /api/auth/register` dengan body `{"nama": "budi", "password": "rahasia123"}`. Server menyimpan password sebagai **hash** — bentuk acak yang tidak bisa dibalik jadi password asli — lalu langsung membalas token.
+1. **Register** — membuat akun sekali: `POST /api/auth/register` dengan body `{"nama": "budi", "password": "rahasia123"}`. Server menyimpan password sebagai **hash** — bentuk acak yang tidak bisa dibalik jadi password asli — lalu langsung membalas sepasang token.
 2. **Login** — setiap kali butuh token lagi: `POST /api/auth/login` dengan `{"nama": "budi", "password": "rahasia123"}`. Server memeriksa hash-nya cocok, baru menerbitkan token.
 
 Kenapa hash? Karena database yang bocor tidak boleh ikut membocorkan password murid. Hash `salt:hash` di server bisa diverifikasi, tapi tidak bisa dibaca balik — itulah kenapa kamu akan melihat isinya aneh saat membuka Data Browser Upstash nanti.
 
-```ts
-const res = await fetch("http://localhost:3001/api/auth/login", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ nama: "budi", password: "rahasia123" }),
-});
-const data = await res.json();
-// data = { token: "eyJhbG...", nama: "budi" }
-```
-
 Perhatikan jawabannya saat salah: nama belum terdaftar atau password keliru → server membalas **`401`** dengan pesan `"nama atau password salah"` — sengaja tidak memberitahu mana yang salah, supaya penyerang tidak bisa menebak nama yang terdaftar. Nama sudah dipakai saat register → **`409`**.
 
-## Token disimpan di mana?
+## Apa itu access token?
 
-Token perlu bertahan saat halaman di-refresh — jadi tempatnya `localStorage`, seperti dulu daftar tugasmu. Buka `project/lib/auth.ts` — tiga fungsi kecil, dengan satu fungsi pembantu `mintaToken` yang dipakai `daftar` dan `masuk`:
+**Access token** adalah "kartu masuk" yang kamu tempelkan di setiap request. Bentuknya **JWT** (JSON Web Token) — standar token yang isinya JSON, ditandatangani secara kriptografi. Kalau kamu buka isinya, bentuknya tiga bagian dipisah titik:
+
+```text
+eyJhbGciOi... .eyJuYW1hIjoiYnVkaSIsInRpcGUiOiJha3NlcyJ9 .SflKxwRJSMeKK...
+   header            isi (payload)                            tanda tangan
+```
+
+Bagian tengah berisi data — misalnya `{"nama": "budi", "tipe": "akses", "exp": ...}`. Bagian ketiga adalah tanda tangan yang membuktikan isinya dibuat server dan tidak diubah. Kamu bisa menempelkan token di [jwt.io](https://jwt.io) untuk melihat isinya — **ingat, isinya bisa dibaca siapa saja; yang aman adalah pembuatannya**.
+
+Access token sengaja dibuat **berumur pendek** — di API latihan kita **15 menit** (`expiresIn: 900`). Kenapa pendek? Karena access token dikirim di setiap request dan disimpan di browser — kalau dicuri, pencurinya hanya bisa menyamar sampai token itu kedaluwarsa.
+
+## Apa itu refresh token?
+
+Masalah: kalau access token hanya hidup 15 menit, apakah pengguna harus login ulang tiap 15 menit? Tidak — di sinilah **refresh token** bekerja.
+
+Refresh token adalah "kartu penukar" yang disimpan lebih aman dan **berumur panjang** (7 hari di API kita). Tugasnya cuma satu: **menukar access token baru** lewat `POST /api/auth/refresh` — tanpa mengetik password lagi.
+
+Beda keduanya:
+
+| | Access token | Refresh token |
+| --- | --- | --- |
+| Bentuk | JWT berisi `nama` | String acak, tidak ada isinya |
+| Umur | Pendek — 15 menit | Panjang — 7 hari |
+| Dipakai untuk | Setiap request ke `/api/todos` | Sekali saja, ke `/api/auth/refresh` |
+| Dicek bagaimana | Tanda tangan JWT | Cocok dengan catatan di server |
+
+Refresh token **bukan JWT** — dia cuma teks acak yang dicatat server (`refresh:<token>` → `nama`). Kalau tokennya tidak ada di catatan, server menolaknya. Karena dicatat, server bisa **mencabutnya kapan saja** — misalnya saat logout.
+
+## Alur saat access token kedaluwarsa: a1 r1 → a2 r2
+
+Ini bagian terpentingnya. Setelah login, kamu memegang pasangan **(a1, r1)** — access token pertama dan refresh token pertama. Begini ceritanya saat `a1` kedaluwarsa:
+
+```text
+1. Request biasa membawa a1
+   → server: "a1 sudah kedaluwarsa" → 401
+
+2. Client otomatis memanggil POST /api/auth/refresh dengan r1
+   → server: "r1 masih sah, ini pasangan baru" → (a2, r2)
+   → r1 langsung DIHAPUS dari catatan server — hangus selamanya
+
+3. Client menyimpan (a2, r2), mengulangi request awal dengan a2
+   → server menerima → lanjut seperti tidak terjadi apa-apa
+
+4. 15 menit kemudian a2 kedaluwarsa
+   → ulangi langkah 2 dengan r2 → dapat (a3, r3) → r2 hangus
+   → dan seterusnya, sampai refresh token kedaluwarsa (7 hari)
+   → baru kemudian pengguna login ulang
+```
+
+Jadi pasangan tokenmu **bergerak terus**: `(a1, r1)` → `(a2, r2)` → `(a3, r3)` … Pengguna tidak pernah login ulang, tapi tidak ada satu token pun yang hidup lama.
+
+Kenapa refresh token **sekali pakai** (rotasi)? **Deteksi pencurian.** Bayangkan pencuri menyalin `r1` dan memakainya setelah kamu sudah menukar `r2`: server melihat `r1` — yang seharusnya sudah hangus — dipakai lagi. Itu bukti ada yang menyalin token, dan server bisa menolaknya. Coba di Postman: pakai `r1` dua kali → panggilan kedua dijawab `401`.
+
+## Token disimpan di mana? Cookie
+
+Token perlu bertahan saat halaman di-refresh. Pertemuan ini memakai **cookie** yang ditulis JavaScript lewat `document.cookie` — bukan `localStorage`. Buka `project/lib/auth.ts` — helper kecil `tulisKuki`/`bacaKuki`/`hapusKuki`, lalu fungsi-fungsi utamanya:
 
 ```ts
-const KUNCI_TOKEN = "token";
+const KUKI_AKSES = "token_akses";
+const KUKI_REFRESH = "token_refresh";
 
-export function bacaToken(): string | null {
-  return localStorage.getItem(KUNCI_TOKEN);
-}
-
-async function mintaToken(alamat: string, nama: string, password: string) {
-  const res = await fetch(`${API_URL}${alamat}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nama, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? "Gagal");
-  localStorage.setItem(KUNCI_TOKEN, data.token);
-}
-
-export function daftar(nama: string, password: string): Promise<void> {
-  return mintaToken("/api/auth/register", nama, password);
-}
-
-export function masuk(nama: string, password: string): Promise<void> {
-  return mintaToken("/api/auth/login", nama, password);
-}
-
-export function keluar(): void {
-  localStorage.removeItem(KUNCI_TOKEN);
+function tulisKuki(nama: string, nilai: string, umurDetik: number) {
+  document.cookie = `${nama}=${encodeURIComponent(nilai)}; path=/; max-age=${umurDetik}; SameSite=Lax`;
 }
 ```
 
-`mintaToken` adalah contoh pola yang akan sering kamu temui: satu fungsi yang menerima alamat, lalu `daftar`/`masuk` tinggal memilih endpoint-nya — register dan login membalas bentuk yang sama (`{token, nama}`), jadi setelah itu alurnya identik. `keluar` menghapus token — setara logout.
+Atribut cookie-nya bermakna: `path=/` (berlaku di semua halaman), `max-age` (umur cookie — untuk token akses mengikuti `expiresIn` dari server, jadi cookie ikut kedaluwarsa bersama tokennya), `SameSite=Lax` (tidak ikut terkirim dari situs lain).
 
-:::warning{title="Catatan jujur soal localStorage"}
-localStorage mudah untuk belajar, tapi token di sana bisa dibaca script apa pun yang berjalan di halamanmu. Aplikasi produksi sering memakai cookie `httpOnly` yang tidak bisa disentuh JavaScript. Untuk latihan, localStorage cukup — tapi ingat batasannya.
+Lihat juga `segarkan()` — fungsi yang menjalankan alur a1→a2 di atas: membaca refresh token dari cookie, memanggil `/api/auth/refresh`, menyimpan pasangan baru. Kalau server menolak (refresh token hangus atau dicabut), sesi dibersihkan — pengguna memang harus login ulang.
+
+Dan `keluar()` sekarang bekerja dua arah: menghapus cookie **dan** memberi tahu server untuk mencabut refresh token lewat `/api/auth/logout` — token yang sempat disalin siapa pun ikut mati.
+
+:::warning{title="Catatan jujur soal cookie JavaScript"}
+Cookie yang ditulis `document.cookie` masih bisa dibaca script apa pun di halamanmu — soal ketahanan terhadap script jahat, **sama saja dengan localStorage**. Keunggulannya: formatnya standar (umur, path, SameSite) dan ini jalan menuju versi aman — cookie `httpOnly` yang di-set server dan tidak bisa disentuh JavaScript sama sekali. Itu dibahas di materi bonus.
 :::
 
-## Buktikan sendiri
+## Coba di Postman
 
-Register lewat request di atas, lalu buka **Data Browser** di dashboard Upstash — ada key `users:budi` berisi `nama`, `dibuatPada`, dan `hash` (teks acak `salt:hash`, bukan passwordmu — itu buktinya password tidak disimpan polos). Login lewat request yang sama → `data.token` ada → tempel di jwt.io → payload berisi `nama`-mu.
+Alurnya bisa kamu buktikan tanpa browser — jalankan API lokal (`http://localhost:3001`) atau pakai alamat yang diberikan mentor:
+
+1. `POST /api/auth/register` body `{"nama": "budi", "password": "rahasia123"}` → dapat `(a1, r1)` + `expiresIn: 900`.
+2. `GET /api/auth/me` dengan header `Authorization: Bearer <a1>` → `{"nama": "budi"}` — contoh endpoint terproteksi yang menjawab pemilik token.
+3. `POST /api/auth/refresh` body `{"refreshToken": "<r1>"}` → dapat `(a2, r2)` — `r1` langsung hangus.
+4. Ulangi langkah 3 dengan `r1` **lagi** → `401` — rotasi bekerja, token bekas ditolak.
+5. `GET /api/auth/me` dengan `a2` → tetap `{"nama": "budi"}` — identitas berpindah ke token baru.
+6. `POST /api/auth/logout` body `{"refreshToken": "<r2>"}` → `{"ok": true}`; tukar `r2` lagi → `401` — sesi mati total.
 
 ## Ringkasan
 
 - ✅ `?owner=` = mengaku; token = membuktikan — hanya server yang bisa membuatnya.
-- ✅ Register membuat akun (password di-hash); login memverifikasi dan membalas `{token, nama}`; token disimpan di `localStorage`.
-- ✅ `401` untuk nama/password salah — pesan tidak membocorkan mana yang keliru; `409` untuk nama yang sudah dipakai.
-- ✅ JWT = JSON yang ditandatangani; isinya bisa dibaca, tapi tidak bisa dipalsukan.
-- ✅ `keluar()` menghapus token — aplikasi kembali tidak dikenali.
+- ✅ Register membuat akun (password di-hash); login membalas `{accessToken, refreshToken, nama, expiresIn}`.
+- ✅ **Access token** = JWT umur pendek (15 mnt) yang ditempel di tiap request; **refresh token** = string acak umur panjang (7 hari) yang dicatat server, khusus untuk menukar access token baru.
+- ✅ Alur kedaluwarsa: `401` → tukar refresh token → dapat pasangan baru — `(a1, r1)` → `(a2, r2)` → `(a3, r3)`. Token lama hangus begitu dipakai (rotasi = deteksi pencurian).
+- ✅ Token disimpan di cookie lewat `document.cookie`; `keluar()` menghapus cookie dan mencabut refresh token di server.
 
-Berikutnya: mengirim token di setiap request — header `Authorization` menggantikan `?owner=`.
+Berikutnya: halaman register — pengguna membuat akunnya sendiri lewat form.

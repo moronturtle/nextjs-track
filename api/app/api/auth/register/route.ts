@@ -1,4 +1,5 @@
-import { buatToken } from "@/lib/auth";
+import { UMUR_AKSES_DETIK, buatTokenAkses } from "@/lib/auth";
+import { terbitkanRefresh } from "@/lib/refresh";
 import { jsonDenganCors, preflight } from "@/lib/cors";
 import { daftarUser } from "@/lib/users";
 
@@ -43,8 +44,13 @@ export async function POST(request: Request) {
     return jsonDenganCors(request, { error: hasil.error }, { status: 409 });
   }
 
-  const token = await buatToken(nama);
-  return jsonDenganCors(request, { token, nama }, { status: 201 });
+  const accessToken = await buatTokenAkses(nama);
+  const refreshToken = await terbitkanRefresh(nama);
+  return jsonDenganCors(
+    request,
+    { accessToken, refreshToken, nama, expiresIn: UMUR_AKSES_DETIK },
+    { status: 201 },
+  );
 }
 
 export async function OPTIONS(request: Request) {

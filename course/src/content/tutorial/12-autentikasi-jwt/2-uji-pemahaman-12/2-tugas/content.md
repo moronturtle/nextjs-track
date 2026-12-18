@@ -15,21 +15,24 @@ Lanjutkan **project yang sama** dari tugas pertemuan 01 sampai 11. Jangan membua
 
 Ganti pemisahan data `?owner=` dengan alur login JWT sungguhan:
 
-- `lib/auth.ts` — `daftar(nama, password)` memanggil `POST /api/auth/register`, `masuk(nama, password)` memanggil `POST /api/auth/login`; keduanya menyimpan `token` di `localStorage`; `bacaToken()` membacanya; `keluar()` menghapusnya.
-- `lib/todo-api.ts` — `kirimRequest` menambahkan `Authorization: Bearer <token>` bila token ada; **hapus semua `?owner=`** dan argumen `owner` dari `bacaTodos`, `tambahTodo`, `ubahTodo`, `hapusTodo`.
-- `app/login/page.tsx` + `app/login/_components/form-login.tsx` — form nama + password dengan mode `masuk`/`daftar` → token tersimpan → `window.location.assign("/todo")`; error `400`/`401`/`409` dari server ditampilkan apa adanya.
+- `lib/auth.ts` — `daftar(nama, password)` memanggil `POST /api/auth/register`, `masuk(nama, password)` memanggil `POST /api/auth/login`; keduanya menyimpan `accessToken` + `refreshToken` + `nama` sebagai **cookie** lewat `document.cookie`; `bacaTokenAkses()`/`bacaTokenRefresh()`/`bacaNama()` membacanya; `segarkan()` menukar refresh token lewat `POST /api/auth/refresh`; `keluar()` menghapus cookie **dan** mencabut refresh token lewat `POST /api/auth/logout`.
+- `lib/todo-api.ts` — `kirimRequest` menambahkan `Authorization: Bearer <accessToken>` bila token ada; saat `401` memanggil `segarkan()` lalu mengulangi request sekali; **hapus semua `?owner=`** dan argumen `owner` dari `bacaTodos`, `tambahTodo`, `ubahTodo`, `hapusTodo`.
+- `app/daftar/page.tsx` + `app/daftar/_components/form-daftar.tsx` — form register → `daftar()` → `window.location.assign("/todo")`; error `400`/`409` ditampilkan apa adanya.
+- `app/login/page.tsx` + `app/login/_components/form-login.tsx` — form login → `masuk()` → `window.location.assign("/todo")`; error `401` ditampilkan apa adanya.
 - `TodoProvider` — hapus konstanta `OWNER`; sesuaikan pemanggilan fungsi API.
-- `TodoApp` — gerbang: tanpa token tampilkan ajakan login + tautan ke `/login`; tombol **Keluar** menghapus token dan kembali ke `/login`.
-- `kirimRequest` memberi pesan ramah untuk `401` ("Sesi berakhir. Silakan login kembali.").
+- `components/gerbang-login.tsx` — gerbang yang memeriksa cookie token; dipasang membungkus `TodoProvider` di `app/todo/layout.tsx` supaya request pertama sudah membawa token.
+- `app/page.tsx` — beranda publik dengan `StatusMasuk` + tautan ke `/todo`, `/login`, `/daftar`.
+- `TodoApp` — menampilkan "Masuk sebagai {nama}" + tombol **Keluar** yang `await keluar()` lalu kembali ke `/`.
 
 ## Buktikan sendiri
 
 - `/todo` tanpa login → ajakan masuk tampil.
-- Daftar `budi` + password → langsung masuk. Daftar `budi` lagi → `409` "nama sudah dipakai".
+- Daftar `budi` + password → langsung masuk; cookie `token_akses`, `token_refresh`, `nama_akun` terlihat di DevTools → Application → Cookies. Daftar `budi` lagi → `409` "nama sudah dipakai".
 - Login `budi` dengan password salah → `401` "nama atau password salah".
 - Login benar → tambah tugas → request POST membawa `Authorization` di tab Network.
-- Keluar → daftar sebagai `siti` → daftar kosong karena data siti berbeda.
-- Ubah satu huruf token di Local Storage → refresh → pesan "Sesi berakhir".
+- Hapus cookie `token_akses` saja → refresh → daftar tetap termuat dan ada panggilan ke `/api/auth/refresh` di Network (pasangan token berotasi).
+- Hapus kedua cookie token → `401` → "Sesi berakhir. Silakan login kembali."
+- Keluar → request `POST /api/auth/logout` terkirim → kembali ke `/` → `/todo` terpagari lagi.
 
 ## Periksa project
 
@@ -42,11 +45,12 @@ npx tsc --noEmit
 ## Kriteria selesai
 
 - [ ] Saya melanjutkan project yang sama dari pertemuan 01–11.
-- [ ] `?owner=` sudah tidak dipakai — identitas datang dari token.
-- [ ] Register (`nama`+`password`) dan login keduanya menyimpan token; semua request membawa `Authorization`.
-- [ ] Form punya mode masuk/daftar; error `400`/`401`/`409` ditampilkan.
-- [ ] Gerbang `/todo` dan tombol Keluar berfungsi.
-- [ ] Jawaban `401` menampilkan pesan yang bisa dimengerti.
+- [ ] `?owner=` sudah tidak dipakai — identitas datang dari access token.
+- [ ] Register (`/daftar`) dan login (`/login`) menyimpan sepasang token di cookie; semua request membawa `Authorization`.
+- [ ] Access token kedaluwarsa dipulihkan otomatis lewat `/api/auth/refresh` (request diulang sekali).
+- [ ] `GerbangLogin` melindungi `/todo`; beranda `/` tetap publik.
+- [ ] Error `400`/`401`/`409` dari server ditampilkan apa adanya.
+- [ ] Tombol Keluar menghapus cookie dan mencabut refresh token di server.
 - [ ] Semua fitur dari pertemuan sebelumnya tetap berjalan.
 - [ ] Lint dan pemeriksaan TypeScript selesai tanpa error.
 

@@ -1,119 +1,105 @@
 ---
 type: lesson
-title: "Halaman login dan gerbang"
+title: "Halaman login"
 template: baca
 previews: false
 terminal: false
 focus: /project/app/login/_components/form-login.tsx
 ---
 
-# Langkah 3: halaman login dan gerbang aplikasi
+# Halaman login
 
-Terakhir: antarmuka untuk masuk. Pengguna mengetik nama + password → token tersimpan → dibawa ke daftar tugas.
+Akun sudah bisa dibuat di `/daftar`. Sekarang pintu masuknya — halaman `/login` untuk pengguna yang sudah punya akun, plus perubahan yang membuat **setiap request membawa token**.
 
-## Form login — dan register
+## Form login
 
-Buka `project/app/login/_components/form-login.tsx` — form controlled dengan **dua kolom** dan dua mode: `masuk` atau `daftar`. State `mode` menentukan fungsi mana yang dipanggil:
+Buka `project/app/login/_components/form-login.tsx` — bentuknya hampir sama dengan form register, tapi memanggil `masuk`:
 
 ```tsx
-const [mode, setMode] = useState<"masuk" | "daftar">("masuk");
-const [nama, setNama] = useState("");
-const [password, setPassword] = useState("");
-
-async function kirim(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  if (nama.trim().length < 3 || password.length < 6 || sedangMasuk) return;
-
-  setSedangMasuk(true);
-  setError(null);
-  try {
-    if (mode === "daftar") await daftar(nama.trim(), password);
-    else await masuk(nama.trim(), password);
-    window.location.assign("/todo");
-  } catch (e) {
-    setError(e instanceof Error ? e.message : "Gagal");
-    setSedangMasuk(false);
-  }
+try {
+  await masuk(nama.trim(), password);
+  window.location.assign("/todo");
+} catch (e) {
+  setError(e instanceof Error ? e.message : "Gagal");
+  setSedangMasuk(false);
 }
 ```
 
-Karena `daftar` dan `masuk` membalas bentuk yang sama (`{token, nama}`), setelah `await` keduanya alurnya identik — token tersimpan, pindah ke `/todo`.
+`masuk` memanggil `POST /api/auth/login` → sepasang token tersimpan → muat ulang penuh ke `/todo`. Dan tautan di bawahnya — `"Belum punya akun? Daftar"` — membalik tautan yang ada di halaman register.
 
-Di bawah tombol ada tautan kecil untuk berganti mode: `"Belum punya akun? Daftar"` ↔ `"Sudah punya akun? Masuk"`. Itu pola umum — satu form, dua fungsi, berganti lewat state.
+Pesan error dari server tetap tampil apa adanya: `"nama atau password salah"` (401) atau pesan validasi (400).
 
-Tiga pilihan yang sengaja dibuat:
+## Token ikut di setiap request — header `Authorization`
 
-- `window.location.assign("/todo")` — berpindah dengan **muat ulang penuh**. Sengaja: `TodoProvider` memuat ulang dari awal dan request pertamanya sudah membawa token baru.
-- Pesan error dari server ditampilkan apa adanya — `"nama atau password salah"` (401), `"nama sudah dipakai, silakan login"` (409), atau validasi `400` — pola yang sama dengan pertemuan 09.
+Token sudah tersimpan di cookie. Sekarang setiap request ke `/api/todos` harus membawanya — bukan di URL, tapi di header bernama `Authorization` dengan format `Bearer <token>`:
 
-Halamannya sendiri, `app/login/page.tsx`, tipis seperti halaman lain — memasang `FormLogin` di tengah layar.
-
-## Gerbang di TodoApp
-
-Halaman login ada, tapi siapa pun masih bisa langsung membuka `/todo`. Jadi `todo-app.tsx` diberi gerbang — memeriksa token saat pertama jalan:
-
-```tsx
-const [adaToken, setAdaToken] = useState(false);
-useEffect(() => {
-  setAdaToken(bacaToken() !== null);
-}, []);
-
-if (!adaToken) {
-  return (
-    <div className={styles.card}>
-      <p>Masuk dulu untuk melihat daftar tugasmu.</p>
-      <Link href="/login">Ke halaman login</Link>
-    </div>
-  );
-}
+```text
+Authorization: Bearer eyJhbGciOi...
 ```
 
-`useEffect` dipakai karena `localStorage` baru bisa dibaca setelah komponen berjalan di browser — alasan yang sama dengan pertemuan 06.
+`Bearer` artinya "pembawa" — siapa pun yang membawa token sah ini dianggap pemiliknya. Itulah kenapa token diperlakukan seperti kunci: disimpan baik-baik, tidak disebar.
 
-## Saat server menjawab 401
-
-Satu perbaikan kecil di `kirimRequest` (`lib/todo-api.ts`) — jawaban `401` mendapat pesan yang bisa dimengerti pengguna:
+Keuntungan `kirimRequest` yang kamu buat di pertemuan 07: header hanya ditambah **di satu tempat**. Buka `project/lib/todo-api.ts`:
 
 ```ts
+async function kirimRequest(alamat: string, init?: RequestInit, sudahCobaLagi = false) {
+  const token = bacaTokenAkses();
+  const res = await fetch(`${API_URL}${alamat}`, {
+    ...init,
+    headers: {
+      ...init?.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  // ...
+}
+```
+
+`bacaTokenAkses()` dibaca dari cookie tepat sebelum request — token yang baru login langsung terpakai, dan `...init?.headers` mempertahankan header lain seperti `Content-Type`.
+
+## Saat access token kedaluwarsa — alur a1 → a2 di kode
+
+Ingat alur di lesson pertama: `401` → tukar refresh token → ulangi request. Alur itu tinggal tiga baris di `kirimRequest`:
+
+```ts
+if (res.status === 401 && !sudahCobaLagi && (await segarkan())) {
+  return kirimRequest(alamat, init, true);
+}
 if (res.status === 401) {
   throw new Error("Sesi berakhir. Silakan login kembali.");
 }
 ```
 
-Pesan itu tampil di layar lewat state `error` yang sudah ada — pengguna tahu harus login ulang, bukan menebak kenapa daftar kosong.
+Dibaca pelan-pelan:
 
-## Tombol keluar
+1. Request membawa `a1` → server menjawab `401` (kedaluwarsa).
+2. `segarkan()` berjalan — membaca `r1` dari cookie → `POST /api/auth/refresh` → sepasang `(a2, r2)` tersimpan.
+3. `kirimRequest` memanggil **dirinya sendiri** dengan `sudahCobaLagi = true` → request yang sama diulang, kini membawa `a2` → server menerima.
 
-Lengkapi dengan tombol kecil di `TodoApp`:
+Pengguna tidak melihat apa-apa — dari matanya, request biasa saja berhasil. `sudahCobaLagi` adalah rem: kalau setelah refresh server masih menjawab `401` (refresh token hangus/dicabut), loop berhenti dan error "Sesi berakhir" tampil lewat state `error` yang sudah ada — pengguna tahu harus login ulang.
 
-```tsx
-<button
-  onClick={() => {
-    keluar();
-    window.location.assign("/login");
-  }}
->
-  Keluar
-</button>
-```
+Ini bukti alur `(a1, r1)` → `(a2, r2)` benar-benar hidup di kode — bukan cuma diagram.
 
-`keluar()` menghapus token, lalu muat ulang ke halaman login. Sesi selesai — request berikutnya kembali "tidak dikenal".
+## `?owner=` pensiun
+
+Karena token sudah membawa nama pemilik, `contexts/todo-context.tsx` tidak lagi punya konstanta `OWNER` — panggilannya menjadi `api.bacaTodos({q, status, page, limit})`, `api.tambahTodo(teks)`, dan seterusnya. Tidak ada lagi argumen `owner` di mana-mana. Siapa kamu ditentukan oleh token — bukan oleh teks di URL yang bisa diketik bebas.
+
+:::tip{title="API kita memaafkan"}
+Server latihan masih menerima `?owner=` sebagai cadangan supaya lesson lama tetap jalan. Di aplikasi produksi, endpoint terproteksi biasanya **menolak** request tanpa token — jawabannya 401.
+:::
 
 ## Buktikan sendiri
 
-- Buka `/todo` tanpa login → gerbang "Masuk dulu" tampil.
-- Daftar sebagai `budi` + password → langsung masuk (register membalas token juga). Coba daftar `budi` lagi → `409` "nama sudah dipakai".
-- Login `budi` dengan password salah → `401` "nama atau password salah".
-- Login benar → tambah tugas → `POST` membawa header `Authorization` di tab Network.
-- Keluar, daftar sebagai `siti` → daftarnya kosong (data `siti` beda dengan `budi`).
-- Ubah satu huruf token di Local Storage → muat ulang → `401` dan pesan "Sesi berakhir".
+- Login sebagai `budi` → tambah tugas → buka DevTools → Network → request `POST /api/todos` membawa `Authorization: Bearer eyJ...`.
+- Buka Application → Cookies → hapus `token_akses` (biarkan `token_refresh`) → refresh halaman → daftar tetap termuat: request pertama 401, `segarkan()` menukar `(a2, r2)`, request diulang diam-diam. Lihat di tab Network: ada panggilan ke `/api/auth/refresh`.
+- Hapus **kedua** cookie → refresh → `kirimRequest` tanpa token → `401` → "Sesi berakhir. Silakan login kembali."
+- Di Postman: `GET /api/todos` tanpa header `Authorization` → fallback `?owner=`; dengan `Bearer <a>` → data milik nama di token.
 
 ## Ringkasan
 
-- ✅ Satu form dengan mode `masuk`/`daftar` — `daftar` dan `masuk` membalas bentuk sama, jadi setelahnya identik.
-- ✅ Form login memanggil `daftar()`/`masuk()` → token tersimpan → pindah ke `/todo` dengan muat ulang penuh.
-- ✅ `401` dan `409` dari server ditampilkan apa adanya; tombol Keluar menghapus token.
-- ✅ Gerbang memeriksa token lewat `useEffect` — `localStorage` baru ada setelah di browser.
-- ✅ Identitas kini dibuktikan token — bukan teks di URL yang bisa diketik siapa saja.
+- ✅ `/login` memanggil `masuk()` → sepasang token tersimpan → muat ulang penuh ke `/todo`.
+- ✅ `Authorization: Bearer <token>` ditambah sekali di `kirimRequest` — semua fungsi API otomatis membawanya.
+- ✅ `401` → `segarkan()` menukar refresh token → request diulang sekali; masih `401` → "Sesi berakhir. Silakan login kembali."
+- ✅ Argumen `owner` hilang dari context dan semua fungsi API — identitas datang dari token.
 
-Selanjutnya ada materi bonus opsional: versi yang lebih aman dengan cookie `httpOnly` dan refresh token — cukup dibaca, tidak mengubah tugas.
+Berikutnya: memagari halaman — route mana yang terproteksi, mana yang bebas.

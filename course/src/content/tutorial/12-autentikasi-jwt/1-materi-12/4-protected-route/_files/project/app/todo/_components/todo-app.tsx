@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
 import Tombol from "@/components/tombol";
-import { bacaToken, keluar } from "@/lib/auth";
+import { bacaNama, keluar } from "@/lib/auth";
+import { useEffect, useState } from "react";
 import { useTodos } from "@/contexts/todo-context";
 import TodoFilter from "./todo-filter";
 import TodoForm from "./todo-form";
@@ -27,36 +26,23 @@ export default function TodoApp() {
     ubahSelesai,
     hapusTodo,
   } = useTodos();
-  const [adaToken, setAdaToken] = useState(false);
+  const [nama, setNama] = useState<string | null>(null);
 
   useEffect(() => {
-    setAdaToken(bacaToken() !== null);
+    setNama(bacaNama());
   }, []);
-
-  if (!adaToken) {
-    return (
-      <div className="rounded-lg bg-white p-4 shadow-sm">
-        <p className="text-sm text-slate-600">
-          Masuk dulu untuk melihat daftar tugasmu.
-        </p>
-        <Link
-          href="/login"
-          className="mt-2 inline-block text-sm font-medium text-indigo-600"
-        >
-          Ke halaman login
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-3 rounded-lg bg-white p-4 shadow-sm">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-600">
+          {nama ? `Masuk sebagai ${nama}` : ""}
+        </p>
         <Tombol
           varian="netral"
-          onClick={() => {
-            keluar();
-            window.location.assign("/login");
+          onClick={async () => {
+            await keluar();
+            window.location.assign("/");
           }}
         >
           Keluar
