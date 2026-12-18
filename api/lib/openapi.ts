@@ -465,6 +465,8 @@ export const spesifikasiOpenApi = {
         summary: "Tukar refresh token dengan sepasang token baru",
         description:
           "Menukar refresh token yang masih sah dengan accessToken + refreshToken baru. " +
+          "Dua mode didukung: `refreshToken` di body (mode JavaScript) atau cookie " +
+          "httpOnly `rt` yang dikirim otomatis browser (mode cookie — cukup `credentials: include`, body boleh kosong). " +
           "Refresh token sekali pakai dan berotasi — memakai token lama yang sudah " +
           "digantikan dijawab 401, supaya token curian ketahuan.",
         requestBody: {
@@ -513,7 +515,8 @@ export const spesifikasiOpenApi = {
       post: {
         summary: "Logout dan cabut refresh token",
         description:
-          "Menghapus refresh token di server supaya tidak bisa dipakai lagi. " +
+          "Menghapus refresh token di server supaya tidak bisa dipakai lagi — " +
+          "dari body `{refreshToken}` atau cookie httpOnly `rt`; cookie `rt` di browser ikut dihapus. " +
           "Client tetap wajib menghapus token yang disimpannya.",
         requestBody: {
           required: true,

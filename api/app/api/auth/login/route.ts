@@ -1,5 +1,5 @@
 import { UMUR_AKSES_DETIK, buatTokenAkses } from "@/lib/auth";
-import { terbitkanRefresh } from "@/lib/refresh";
+import { setKukiRefresh, terbitkanRefresh } from "@/lib/refresh";
 import { jsonDenganCors, preflight } from "@/lib/cors";
 import { verifikasiUser } from "@/lib/users";
 
@@ -41,12 +41,15 @@ export async function POST(request: Request) {
 
   const accessToken = await buatTokenAkses(cocok);
   const refreshToken = await terbitkanRefresh(cocok);
-  return jsonDenganCors(request, {
+  const res = jsonDenganCors(request, {
     accessToken,
     refreshToken,
     nama: cocok,
     expiresIn: UMUR_AKSES_DETIK,
   });
+  // Token yang sama juga dikirim sebagai cookie httpOnly — lihat
+  // register untuk penjelasan dual-mode-nya.
+  return setKukiRefresh(res, refreshToken);
 }
 
 export async function OPTIONS(request: Request) {

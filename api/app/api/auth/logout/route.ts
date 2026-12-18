@@ -1,7 +1,9 @@
 import { jsonDenganCors, preflight } from "@/lib/cors";
-import { cabutRefresh } from "@/lib/refresh";
+import { bacaKukiRefresh, cabutRefresh, hapusKukiRefresh } from "@/lib/refresh";
 
 // Logout: cabut refresh token di server supaya tidak bisa dipakai lagi.
+// Token boleh datang dari body (mode JavaScript) atau cookie rt (mode
+// httpOnly) — keduanya dicabut, dan cookienya dihapus dari browser.
 // Client tetap wajib menghapus token yang disimpannya.
 export async function POST(request: Request) {
   let body: unknown;
@@ -15,15 +17,17 @@ export async function POST(request: Request) {
     typeof body === "object" &&
     body !== null &&
     "refreshToken" in body &&
-    typeof body.refreshToken === "string"
+    typeof body.refreshToken === "string" &&
+    body.refreshToken !== ""
       ? body.refreshToken
-      : "";
+      : (bacaKukiRefresh(request) ?? "");
 
   if (refreshToken) {
     await cabutRefresh(refreshToken);
   }
 
-  return jsonDenganCors(request, { ok: true });
+  const res = jsonDenganCors(request, { ok: true });
+  return hapusKukiRefresh(res);
 }
 
 export async function OPTIONS(request: Request) {

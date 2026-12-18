@@ -9,90 +9,89 @@ focus: /project/contoh-server-auth.ts
 
 # Materi bonus — cookie httpOnly
 
-Materi utama sudah memakai access token + refresh token berotasi — arsitektur yang sama dengan aplikasi produksi. Satu celah yang tersisa: refresh token kita disimpan di cookie yang **ditulis dan dibaca JavaScript** (`document.cookie`), jadi script jahat yang menyusup ke halaman masih bisa menyalinnya.
+Materi utama menyimpan refresh token di cookie yang **ditulis JavaScript** (`document.cookie`). Artinya cookie itu bisa dibaca script apa pun di halaman — sama rentannya dengan localStorage terhadap XSS (script jahat yang menyusup ke halaman).
 
-Lesson ini menunjukkan versi bentengnya: **refresh token di cookie `httpOnly` yang di-set server** — cookie yang tidak bisa disentuh JavaScript sama sekali. Kamu tidak perlu mengubah project — baca dan pahami polanya saja.
+Ada mode yang lebih aman, dan **API latihan kita juga mendukungnya**: refresh token di-set langsung oleh server sebagai cookie `httpOnly` — cookie yang tidak bisa disentuh JavaScript sama sekali.
 
-## Masalah yang dipecahkan
+Kamu tidak perlu mengubah project — baca polanya, lalu buktikan di Postman.
 
-Token yang bisa dibaca JavaScript — entah di `localStorage` atau `document.cookie` — bisa dicuri **script apa pun** yang berjalan di halamanmu: lewat dependency yang tercemar atau celah XSS (script jahat yang menyusup ke halaman). Kalau refresh token berumur 7 hari itu dicuri, pencurinya bisa menyamar seminggu penuh.
+## Cookie httpOnly ditulis oleh backend, bukan JavaScript
 
-Solusinya: refresh token tidak boleh melewati JavaScript. Caranya — server yang menuliskannya langsung sebagai cookie `httpOnly` lewat header `Set-Cookie`. Browser menyimpannya otomatis; JavaScript tidak melihatnya sama sekali; browser mengirimnya otomatis pada request berikutnya.
+Ini poin yang sering terlewat: `httpOnly` **tidak bisa dibuat dari `document.cookie`**. Cookie ini hanya bisa lahir dari server — lewat header `Set-Cookie` di respons HTTP:
 
-## Bedanya dengan yang kita pakai
+```text
+HTTP/1.1 200 OK
+Set-Cookie: rt=OjDH2G6n...; HttpOnly; Secure; SameSite=None; Path=/api/auth; Max-Age=604800
+```
 
-| | Materi utama (cookie JS) | Versi httpOnly |
+Begitu browser menerima header itu, browser sendiri yang menyimpan cookie-nya — JavaScript tidak pernah melihat nilainya, dan `document.cookie` tidak menampilkannya. Pada request berikutnya ke `/api/auth/*`, browser **mengirimkannya otomatis** — tanpa satu baris pun kode client.
+
+Atributnya bermakna:
+
+- `HttpOnly` — JavaScript tidak bisa membaca cookie ini. Titik.
+- `Secure` — hanya terkirim lewat HTTPS (localhost dianggap aman oleh browser).
+- `SameSite=None` — cookie boleh terkirim walau API dan frontend beda origin — kebutuhan kita, karena API latihan tinggal di domain lain dari project-mu.
+- `Path=/api/auth` — cookie hanya terkirim ke endpoint auth, bukan ikut di semua request.
+- `Max-Age` — umur cookie, mengikuti umur refresh token (7 hari).
+
+## API kita: satu respons, dua mode
+
+Register dan login kita sekarang membalas **dua hal sekaligus**: sepasang token di body JSON (untuk mode materi utama), *dan* header `Set-Cookie: rt=...` yang sama (untuk mode httpOnly). Client boleh memilih gaya yang dipakai:
+
+| | Mode materi utama (cookie JS) | Mode httpOnly |
 | --- | --- | --- |
 | Siapa penulis cookie | `document.cookie` di client | Header `Set-Cookie` dari server |
-| Bisa dibaca JavaScript | Ya — dicuri lewat XSS | Tidak — benteng tertutup |
-| Refresh token dikirim | Di body: `{refreshToken}` | Otomatis sebagai cookie |
-| Access token | Di cookie juga | Cukup di memori (umur pendek) |
+| Bisa dibaca JavaScript | Ya — rentan dicuri lewat XSS | Tidak — benteng tertutup |
+| Token dibaca di mana | `bacaKuki("token_refresh")` | Tidak dibaca — browser yang mengirim |
+| Refresh dipanggil bagaimana | `POST /refresh` body `{refreshToken}` | `POST /refresh` tanpa body + `credentials: "include"` |
+| Peran client | Memegang dan mengirim token | Cukup "mengizinkan cookie ikut" |
+| CORS | `Authorization` header saja | Butuh `Allow-Credentials: true` + origin persis |
 
-Access token tetap Bearer di header — yang berpindah ke cookie httpOnly hanya refresh tokennya, karena dialah yang berumur panjang dan paling berbahaya kalau bocor.
+Route `/api/auth/refresh` menerima **keduanya**: ada `refreshToken` di body → pakai itu; tidak ada → baca cookie `rt`. Hasil rotasinya pun dikirim dua arah — pasangan baru di body *dan* `Set-Cookie` baru. Logout mencabut keduanya (`Set-Cookie: rt=; Max-Age=0` menghapus cookie di browser).
+
+## Kode client versi httpOnly
+
+Buka `project/lib/api-cookie.ts` — `kirimRequest` versi mode ini. Dua perubahan kunci dibanding `kirimRequest` materi utama:
+
+```ts
+const res = await fetch(`${API_URL}/api/auth/refresh`, {
+  method: "POST",
+  credentials: "include", // izinkan cookie rt ikut terkirim
+});
+// body TIDAK dikirim — browser sendiri yang menyelipkan cookie rt
+```
+
+- `credentials: "include"` memberi tahu fetch untuk membawa cookie lintas origin. Tanpa ini, cookie `rt` tidak ikut — dan `Set-Cookie` dari server pun diabaikan browser.
+- `janjiRefresh` menjamin refresh hanya dipanggil **satu kali** walau tiga request kena `401` berbarengan — refresh token sekali pakai tidak boleh ditukar dua kali.
+
+Access token sendiri cukup disimpan **di memori** (variabel biasa) — umurnya 15 menit, dan kalau hilang saat refresh halaman, `rt` di cookie siap menerbitkan yang baru.
 
 ## Kode sisi server
 
-Buka `project/contoh-server-auth.ts` — gambaran Route Handler Next.js untuk versi ini. Kuncinya di route login:
+Buka `project/contoh-server-auth.ts` — gambaran Route Handler yang menulis cookie itu. Intinya persis seperti API kita: `res.headers.append("Set-Cookie", "rt=...; HttpOnly; ...")`, lalu route refresh membaca header `Cookie` dari request — bukan body.
 
-```ts
-const res = Response.json({ accessToken, nama });
-res.headers.set(
-  "Set-Cookie",
-  `rt=${refreshToken}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth; Max-Age=2592000`,
-);
-return res;
-```
+## Buktikan sendiri — di API yang sama
 
-Atribut cookie-nya bermakna:
+API latihan kita sudah dual-mode, jadi bisa dibuktikan langsung:
 
-- `HttpOnly` — JavaScript tidak bisa membaca cookie ini.
-- `Secure` — hanya terkirim lewat HTTPS.
-- `SameSite=Lax` — tidak terkirim dari situs lain (perlindungan CSRF).
-- `Path=/api/auth` — cookie hanya terkirim ke endpoint auth, bukan ke semua request.
-
-Route `/api/auth/refresh`-nya membaca `rt` dari cookie (bukan body), memverifikasi masih yang terbaru di catatan server, lalu menerbitkan `(a2, r2)` dan menghanguskan `r1` — rotasi yang sama dengan API kita, hanya lewat cookie.
-
-## Kode sisi client
-
-Buka `project/lib/api-cookie.ts` — `kirimRequest` versi cookie. Polanya mirip yang kita pakai: kirim access token di header; kalau jawabannya `401`, panggil `/api/auth/refresh` sekali, lalu ulangi requestnya:
-
-```ts
-let res = await fetch(`${API_URL}${alamat}`, { ...init, headers });
-
-if (res.status === 401 && (await segarkan())) {
-  res = await fetch(`${API_URL}${alamat}`, {
-    ...init,
-    headers: { ...headers, Authorization: `Bearer ${accessToken}` },
-  });
-}
-```
-
-Dua detail tambahan di versi ini:
-
-- `credentials: "include"` — memberi tahu fetch untuk membawa cookie. Tanpa ini, cookie `rt` tidak ikut terkirim.
-- `janjiRefresh` — refresh token hanya boleh ditukar **satu kali** (ingat: sekali pakai, berotasi). Kalau tiga request kena `401` bersamaan, ketiganya menunggu satu panggilan refresh yang sama — bukan tiga panggilan yang saling menghanguskan.
-
-## Syarat di CORS
-
-Cookie lintas origin punya aturan tambahan — alasan kenapa versi body lebih sederhana untuk API latihan kita:
-
-- Server harus menjawab `Access-Control-Allow-Credentials: true`.
-- `Access-Control-Allow-Origin` **tidak boleh `*`** — harus menyebut origin persisnya.
-- Client wajib `credentials: "include"` di request yang membawa cookie.
+1. **Postman**: `POST /api/auth/login` → di bagian bawah tab **Cookies** ada `rt` beratribut `HttpOnly` — Postman memperlakukannya seperti browser.
+2. `POST /api/auth/refresh` **tanpa body** → Postman mengirim cookie `rt` otomatis → dapat `(a2, r2)` + `Set-Cookie` baru — rotasi lewat cookie, tangan tidak menyentuh token.
+3. **Browser**: login dari aplikasimu, lalu DevTools → Application → Cookies → domain API → `rt` terlihat dengan centang **HttpOnly** — tapi `document.cookie` di Console **tidak** menampilkannya. Itulah bedanya dengan `token_refresh` buatan JavaScript.
+4. **curl** (kalau tersedia): `curl -c jar.txt -X POST .../login` menyimpan cookie; `curl -b jar.txt -X POST .../refresh` memakainya tanpa body — rotasi tetap jalan.
 
 ## Kapan pakai yang mana?
 
 | Situasi | Pilihan |
 | --- | --- |
-| API untuk banyak client (web, mobile, CLI) | Bearer di body/header — seperti materi utama |
-| Web first-party, keamanan maksimal | Access token pendek + refresh httpOnly berotasi |
+| API untuk banyak client (web, mobile, CLI) | Token di body/header — seperti materi utama |
+| Web first-party, keamanan maksimal | Refresh httpOnly berotasi + access token di memori |
 | Latihan belajar fetch/auth | Cookie `document.cookie` + rotasi — seperti materi utama |
 
 ## Ringkasan
 
-- ✅ `httpOnly` menjadikan refresh token tidak bisa disentuh JavaScript — benteng terhadap XSS.
-- ✅ Rotasi tetap sama — bedanya refresh token berpindah dari body ke cookie yang di-set server.
-- ✅ `credentials: "include"` + CORS ketat adalah harganya — itulah kenapa materi utama memakai versi sederhananya dulu.
-- ✅ Satu refresh per gelombang `401` — refresh token sekali pakai tidak boleh ditukar dua kali bersamaan.
+- ✅ `httpOnly` hanya bisa dibuat server lewat `Set-Cookie` — JavaScript tidak bisa membacanya maupun membuatnya.
+- ✅ API kita dual-mode: token di body *dan* cookie `rt` — refresh/logout menerima keduanya.
+- ✅ Mode httpOnly: client tidak pernah memegang refresh token — `credentials: "include"` yang membawanya.
+- ✅ Harganya: CORS credentials + `SameSite=None; Secure` + logika cookie — itulah kenapa materi utama memakai versi sederhananya dulu.
 
 Selanjutnya quiz, lalu tugas pertemuan 12 seperti biasa — materi bonus ini tidak mengubah tugasnya.

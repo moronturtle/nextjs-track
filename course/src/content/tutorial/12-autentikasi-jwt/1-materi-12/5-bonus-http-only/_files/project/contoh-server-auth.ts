@@ -1,83 +1,85 @@
-// CONTOH sisi server — bukan untuk disalin ke project murid.
-// Gambaran Route Handler Next.js untuk login dengan refresh token
-// di cookie httpOnly, plus rotasi refresh token.
+// CONTOH sisi server — ringkasan cara API latihan kita bekerja.
+// Refresh token dikirim dua arah: di body JSON (mode JavaScript) DAN
+// sebagai cookie httpOnly "rt" lewat header Set-Cookie (mode aman).
 
-// === POST /api/auth/login ===
-// Login: access token pendek di body + refresh token di cookie httpOnly.
-// Nama+password diverifikasi terhadap user tersimpan (hash) — sama seperti API latihan.
-export async function POST_login(request: Request) {
-  const { nama, password } = await request.json();
-  if (typeof nama !== "string" || nama.trim().length < 3) {
-    return Response.json({ error: "nama wajib diisi" }, { status: 400 });
-  }
-  if (!(await verifikasiUser(nama, password))) {
-    return Response.json({ error: "nama atau password salah" }, { status: 401 });
-  }
-
-  const accessToken = await buatToken(nama, "15m"); // umur pendek
-  const refreshToken = await buatToken(nama, "30d"); // umur panjang
-  await simpanRefresh(refreshToken, nama); // server mencatat refresh aktif
-
-  const res = Response.json({ accessToken, nama });
-  res.headers.set(
+// === Menulis cookie httpOnly ===
+// HttpOnly hanya bisa dibuat lewat header Set-Cookie di respons —
+// JavaScript di client tidak bisa menuliskannya.
+export function contohSetCookie(res: Response, refreshToken: string) {
+  res.headers.append(
     "Set-Cookie",
     [
       `rt=${refreshToken}`,
       "HttpOnly", // tidak bisa dibaca JavaScript
-      "Secure", // hanya HTTPS
-      "SameSite=Lax", // tidak dikirim dari situs lain (anti-CSRF)
+      "Secure", // hanya HTTPS (localhost dianggap aman)
+      "SameSite=None", // boleh lintas origin — API dan frontend beda domain
       "Path=/api/auth", // hanya terkirim ke endpoint auth
-      "Max-Age=2592000", // 30 hari
+      `Max-Age=${7 * 24 * 60 * 60}`, // 7 hari
     ].join("; "),
   );
   return res;
 }
 
-// === POST /api/auth/refresh ===
-// Rotasi: baca rt dari cookie → verifikasi masih yang terbaru →
-// terbitkan (a2, r2) dan hanguskan r1.
+// === POST /api/auth/refresh — menerima dua mode ===
+// refreshToken di body (mode JS), ATAU cookie rt (mode httpOnly).
 export async function POST_refresh(request: Request) {
-  const rt = bacaCookie(request, "rt");
-  if (!rt) return Response.json({ error: "tidak ada sesi" }, { status: 401 });
-
-  const nama = await verifikasiToken(rt).catch(() => null);
-  const masihAktif = nama && (await refreshMasihTerbaru(rt, nama));
-  if (!masihAktif) {
-    // rt lama dipakai lagi — bisa jadi dicuri. Cabut rangkaian sesinya.
-    if (nama) await cabutSemuaRefresh(nama);
-    return Response.json({ error: "sesi tidak valid" }, { status: 401 });
+  // 1. Coba body dulu — mode JavaScript.
+  let refreshToken = "";
+  try {
+    const body = await request.json();
+    refreshToken = typeof body?.refreshToken === "string" ? body.refreshToken : "";
+  } catch {
+    // Body kosong — lanjut coba cookie.
   }
 
-  const accessToken = await buatToken(nama, "15m");
-  const refreshBaru = await buatToken(nama, "30d");
-  await gantiRefresh(rt, refreshBaru, nama); // r1 hangus, r2 tercatat
+  // 2. Kalau body kosong, baca cookie rt — mode httpOnly.
+  if (!refreshToken) {
+    const cookieHeader = request.headers.get("cookie") ?? "";
+    const pasangan = cookieHeader
+      .split("; ")
+      .find((item) => item.startsWith("rt="));
+    refreshToken = pasangan ? pasangan.slice(3) : "";
+  }
 
-  const res = Response.json({ accessToken });
-  res.headers.set(
+  // 3. Rotasi: pakaiRefresh menghapus token lama — sekali pakai.
+  const nama = await pakaiRefresh(refreshToken);
+  if (!nama) {
+    return Response.json(
+      { error: "refresh token tidak valid atau sudah dipakai" },
+      { status: 401 },
+    );
+  }
+
+  const accessToken = await buatTokenAkses(nama);
+  const refreshBaru = await terbitkanRefresh(nama);
+
+  // 4. Balas dua arah: body untuk mode JS, Set-Cookie untuk mode httpOnly.
+  const res = Response.json({
+    accessToken,
+    refreshToken: refreshBaru,
+    nama,
+    expiresIn: 900,
+  });
+  return contohSetCookie(res, refreshBaru);
+}
+
+// === POST /api/auth/logout ===
+export async function POST_logout(request: Request) {
+  const rt = bacaKukiRefresh(request);
+  if (rt) await cabutRefresh(rt);
+
+  const res = Response.json({ ok: true });
+  // Max-Age=0 menghapus cookie di browser.
+  res.headers.append(
     "Set-Cookie",
-    `rt=${refreshBaru}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth; Max-Age=2592000`,
+    "rt=; HttpOnly; Secure; SameSite=None; Path=/api/auth; Max-Age=0",
   );
   return res;
 }
 
-// === POST /api/auth/logout ===
-// Hapus catatan refresh + hapus cookie.
-export async function POST_logout(request: Request) {
-  const rt = bacaCookie(request, "rt");
-  if (rt) await hapusRefresh(rt);
-
-  const res = Response.json({ ok: true });
-  res.headers.set("Set-Cookie", "rt=; HttpOnly; Secure; Path=/api/auth; Max-Age=0");
-  return res;
-}
-
-// --- Fungsi bantu yang dibayangkan (isinya tergantung penyimpananmu) ---
-declare function buatToken(nama: string, umur: string): Promise<string>;
-declare function verifikasiToken(token: string): Promise<string>;
-declare function simpanRefresh(token: string, nama: string): Promise<void>;
-declare function refreshMasihTerbaru(token: string, nama: string): Promise<boolean>;
-declare function gantiRefresh(lama: string, baru: string, nama: string): Promise<void>;
-declare function cabutSemuaRefresh(nama: string): Promise<void>;
-declare function hapusRefresh(token: string): Promise<void>;
-declare function bacaCookie(request: Request, nama: string): string | null;
-declare function verifikasiUser(nama: string, password: string): Promise<boolean>;
+// --- Fungsi bantu (versi aslinya ada di lib/auth.ts dan lib/refresh.ts) ---
+declare function buatTokenAkses(nama: string): Promise<string>;
+declare function terbitkanRefresh(nama: string): Promise<string>;
+declare function pakaiRefresh(token: string): Promise<string | null>;
+declare function cabutRefresh(token: string): Promise<void>;
+declare function bacaKukiRefresh(request: Request): string | null;

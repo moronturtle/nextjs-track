@@ -21,13 +21,21 @@ export function headersCors(request: Request): HeadersInit {
   // "null" membuat browser menolak origin yang tidak ada di daftar.
   const allowOrigin = !origin ? "*" : originDiizinkan(origin) ? origin : "null";
 
-  return {
+  const headers: Record<string, string> = {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
+
+  // Credentials (cookie httpOnly) hanya sah dengan origin spesifik —
+  // browser menolak kombinasi "*" + credentials.
+  if (allowOrigin !== "*" && allowOrigin !== "null") {
+    headers["Access-Control-Allow-Credentials"] = "true";
+  }
+
+  return headers;
 }
 
 export function jsonDenganCors(
