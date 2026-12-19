@@ -12,7 +12,7 @@ previews:
 
 # Quiz — cek pemahamanmu
 
-Ada **8 soal pilihan ganda** tentang JWT, header `Authorization`, penyimpanan token, dan kode `401`. Kerjakan di panel Preview.
+Ada **13 soal pilihan ganda** tentang model-model auth, JWT, header `Authorization`, penyimpanan token, rotasi refresh token, dan kode `401`. Kerjakan di panel Preview.
 
 - Pilih satu jawaban untuk setiap soal.
 - Jawaban langsung dinilai. Jika jawabanmu belum tepat, quiz menunjukkan jawaban yang benar dan alasannya.

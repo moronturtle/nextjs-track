@@ -15,19 +15,73 @@ Pertemuan ini menggantinya dengan cara yang dipakai aplikasi nyata: **login, dap
 
 ## Model-model auth yang umum dipakai
 
-Sebelum ke kodenya, kenali dulu dua cara besar yang dipakai aplikasi untuk "mengenali" pengguna:
+Sebelum ke kodenya, kenali dulu cara-cara besar yang dipakai aplikasi untuk "mengenali" pengguna. Ada empat yang akan sering kamu temui:
 
 **1. Session klasik — server yang mencatat**
 
 Cara paling tua: setelah login, server menulis catatan sesi di memori atau database-nya — *"sesi abc123 = budi"* — lalu mengirim `abc123` sebagai cookie ke browser. Tiap request, browser membawa cookie itu dan server **mencari catatannya**: "abc123... oh, ini budi."
 
+```ts
+// contoh kecil — pola session klasik, semuanya di sisi server
+const sesi: Record<string, string> = {}; // "abc123" → "budi"
+
+// saat login: tulis catatan, kirim id-nya sebagai cookie
+sesi["abc123"] = "budi";
+res.setHeader("Set-Cookie", "sid=abc123; HttpOnly");
+
+// tiap request berikutnya: cari catatan dulu, baru tahu siapa kamu
+const nama = sesi["abc123"]; // → "budi" — pencarian di SETIAP request
+```
+
 Contohnya WordPress, Laravel, Rails — kebanyakan framework web generasi lama bekerja begini. Kelebihannya: sesi gampang dimatikan — hapus catatannya, pengguna keluar seketika. Kekurangannya: server harus menyimpan **dan mencari** sesi di setiap request — sepuluh ribu pengguna berarti sepuluh ribu pencarian terus-menerus. Cookie sesi juga repot saat API dipakai dari domain berbeda — urusan CORS dan `SameSite` yang nanti kamu temui di materi bonus.
 
-**2. Token / JWT — bukti yang dibawa sendiri**
+**2. API key — satu kunci per aplikasi**
+
+Kakak paling tua dari token — tapi dia membuktikan identitas **aplikasi**, bukan pengguna. Kamu mendaftar ke penyedia layanan (OpenWeather, Google Maps, Midtrans), dapat satu kunci panjang, lalu menempelkannya di setiap request. Tidak ada login, tidak ada kedaluwarsa, tidak ada perbedaan antara budi dan siti.
+
+```ts
+// contoh kecil — API key: kunci yang sama di semua request
+fetch(`https://api.cuaca.id/now?kota=Jakarta&key=${API_KEY}`);      // lewat query
+fetch("https://api.cuaca.id/now", {
+  headers: { "X-API-Key": API_KEY },                                // atau lewat header
+});
+```
+
+Cocok untuk "mesin ke mesin" — server-mu menelepon API orang lain. Kurang cocok untuk login pengguna: satu kunci untuk semua orang berarti server tidak bisa membedakan siapa yang menelepon.
+
+**3. Token / JWT — bukti yang dibawa sendiri**
 
 Cara API modern: setelah login, server **tidak mencatat apa-apa** — dia membuat token bertanda tangan berisi identitas, lalu menyerahkannya ke client. Tiap request, client menempelkan token itu di header `Authorization`; server cukup memeriksa tanda tangannya — selesai, tanpa pencarian catatan.
 
-Contohnya hampir semua API modern — GitHub, Vercel, Firebase, Supabase. Saudaranya ada juga **OAuth** ("Login dengan Google") — konsepnya sama, cuma tokennya diterbitkan Google, bukan server aplikasi.
+```ts
+// contoh kecil — pola token; masuk() di lib/auth.ts melakukan langkah pertama ini
+const data = await masuk("budi", "rahasia123"); // server membalas token, bukan cookie
+// client menyimpannya, lalu menempelkannya sendiri di tiap request:
+fetch(`${API}/todos`, {
+  headers: { Authorization: `Bearer ${data.accessToken}` },
+});
+// di server: verifikasi tanda tangan → tahu ini budi. Tanpa catatan, tanpa pencarian.
+```
+
+Contohnya hampir semua API modern — GitHub, Vercel, Firebase, Supabase.
+
+**4. OAuth 2.0 — login lewat orang lain**
+
+Tombol *"Login dengan Google"* atau *"Login dengan GitHub"* itu OAuth — aplikasinya tidak meminta password sama sekali. Dia menyerahkan pembuktian ke pihak ketiga yang memang memegang akunmu. Alurnya:
+
+1. Kamu klik "Login dengan Google" → browser dilempar ke halaman `accounts.google.com`.
+2. Kamu login di halaman **Google** — password-mu tidak pernah lewat aplikasi.
+3. Google melempar balik ke aplikasi sambil membawa `code` di URL.
+4. Server aplikasi menukar `code` itu ke Google → dapat token + profilmu.
+
+```ts
+// contoh kecil — langkah 4, di sisi server aplikasi
+const code = url.searchParams.get("code");        // dibawa Google saat melempar balik
+const profil = await tukarCodeKeGoogle(code);      // tukar code → token + profil
+// profil: { nama: "budi", email: "budi@gmail.com" } — Google yang membuktikan ini kamu
+```
+
+Bedanya dengan tiga model di atas: bukan soal *bagaimana* bukti dibawa, tapi **siapa yang menerbitkannya** — Google yang membuktikan kamu adalah kamu, aplikasi tinggal percaya. Dan setelah OAuth selesai, aplikasi biasanya tetap menerbitkan session atau JWT-nya sendiri untuk request berikutnya — jadi OAuth sering berdiri **di depan** salah satu model lain, bukan menggantikannya.
 
 ## Kenapa kita pakai JWT?
 

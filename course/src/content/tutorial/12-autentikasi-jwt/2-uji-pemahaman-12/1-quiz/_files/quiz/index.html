@@ -89,6 +89,17 @@
           pembahasan: "Session menitipkan pekerjaan ke server (simpan + cari catatan tiap request); JWT menitipkan bukti ke client — verifikasi tanda tangan jadi murah dan bekerja sama dari Postman, mobile, atau web beda domain.",
         },
         {
+          soal: "Apa beda OAuth 2.0 ('Login dengan Google') dengan session dan JWT biasa?",
+          opsi: [
+            "Bukan soal cara membawa bukti, tapi siapa yang menerbitkannya — Google yang membuktikan identitasmu, aplikasi tinggal percaya",
+            "OAuth tidak memakai token sama sekali",
+            "OAuth hanya bisa untuk aplikasi mobile",
+            "OAuth menyimpan password pengguna di aplikasi",
+          ],
+          jawaban: 0,
+          pembahasan: "Di OAuth, password tidak pernah lewat aplikasimu — Google yang memeriksanya dan menerbitkan token. Setelah selesai, aplikasi biasanya tetap membuat session atau JWT-nya sendiri untuk request berikutnya.",
+        },
+        {
           soal: "Apa yang membuat JWT tidak bisa dipalsukan?",
           opsi: [
             "Tanda tangan kriptografi di bagian akhir — isi yang diubah membuat tanda tangan tidak cocok",
