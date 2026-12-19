@@ -89,6 +89,10 @@ Bedanya dengan tiga model di atas: bukan soal *bagaimana* bukti dibawa, tapi **s
 - **Netral client** — token dibawa di header, bukan cookie; Postman, aplikasi mobile, CLI, atau web dari domain lain semua memakai cara yang sama. API kita memang dipakai dari banyak origin: localhost-mu, WebContainer, Vercel.
 - **Token membawa identitas** — `{"nama": "budi"}` ada di dalam JWT; server tahu siapa kamu tanpa bertanya ke database.
 
+Apa maksud "memverifikasi tanda tangan"? Bayangkan uang kertas: kasir toko tidak menelepon bank sentral untuk setiap lembar seratus ribu yang dia terima — dia cukup memeriksa **tanda air**nya. Tanda air dibuat dengan alat rahasia milik bank: memalsukannya hampir mustahil, tapi memeriksanya cepat dan bisa dilakukan di mana saja, tanpa mencari catatan apa pun.
+
+JWT bekerja persis begitu. Saat membuat token, server mengambil isi token (`{"nama": "budi"}`), mencampurnya dengan **kunci rahasia** yang hanya dia miliki, lalu menghasilkan deretan huruf panjang di bagian akhir token — itulah tanda tangannya. Saat token kembali dibawa request, server mengulangi campuran yang sama: kalau hasilnya cocok dengan tanda tangan yang menempel, token asli. Kalau kamu mengubah `"budi"` menjadi `"admin"`, campurannya menghasilkan tanda tangan yang berbeda — langsung ketahuan palsu. Tidak ada pencarian ke mana-mana: **hitung, bandingkan, selesai** — itulah yang membuatnya murah.
+
 Jujur, ada harganya: token yang sudah keluar dari server **tidak bisa ditarik kembali begitu saja** — server tidak menyimpan daftarnya. Kalau access token umur 7 hari dicuri, pencurinya bebas seminggu. Itulah kenapa desain kita bukan "satu token" melainkan **sepasang**: access token dibuat super pendek supaya jendela pencurian kecil, dan refresh token — yang *memang* dicatat server — mengisi ulang sesinya. Dapat kecepatan stateless di tiap request, tapi tetap punya rem di server.
 
 ## Dari "mengaku" menjadi "membuktikan"
@@ -115,14 +119,31 @@ Perhatikan jawabannya saat salah: nama belum terdaftar atau password keliru → 
 
 ## Apa itu access token?
 
-**Access token** adalah "kartu masuk" yang kamu tempelkan di setiap request. Bentuknya **JWT** (JSON Web Token) — standar token yang isinya JSON, ditandatangani secara kriptografi. Kalau kamu buka isinya, bentuknya tiga bagian dipisah titik:
+**Access token** adalah "kartu masuk" yang kamu tempelkan di setiap request. Bentuknya **JWT** (JSON Web Token) — standar token yang isinya JSON, ditandatangani secara kriptografi. Ini token asli yang baru saja diterbitkan API kita — satu string panjang, tiga bagian dipisah titik:
 
 ```text
-eyJhbGciOi... .eyJuYW1hIjoiYnVkaSIsInRpcGUiOiJha3NlcyJ9 .SflKxwRJSMeKK...
-   header            isi (payload)                            tanda tangan
+eyJhbGciOiJIUzI1NiJ9.eyJuYW1hIjoiYnVkaSIsInRpcGUiOiJha3NlcyIsImV4cCI6MTc5NzY1MTQwMH0.FYqJ8G7c1vZrUFYyklZGUO9v-1IV64JDGutJBikkMTw
+└─── header ───┘└────────────────── isi (payload) ──────────────────┘└──────────── tanda tangan ─────────────┘
 ```
 
-Bagian tengah berisi data — misalnya `{"nama": "budi", "tipe": "akses", "exp": ...}`. Bagian ketiga adalah tanda tangan yang membuktikan isinya dibuat server dan tidak diubah. Kamu bisa menempelkan token di [jwt.io](https://jwt.io) untuk melihat isinya — **ingat, isinya bisa dibaca siapa saja; yang aman adalah pembuatannya**.
+- **Header** — jenis tanda tangannya: `{"alg": "HS256"}` (algoritma HMAC-SHA256).
+- **Isi (payload)** — data yang dibawa: `{"nama": "budi", "tipe": "akses", "exp": 1797651400}`.
+- **Tanda tangan** — "deretan huruf" yang tadi dibahas: hasil mencampur isi + `JWT_SECRET`. Inilah yang membuktikan isinya dibuat server dan tidak diubah.
+
+Ketiganya hanya di-*encode* base64 — **bukan** dienkripsi. Tempel token itu di [jwt.io](https://jwt.io) dan ketiga bagiannya langsung terbaca. Yang tidak bisa dilakukan siapa pun: **mengubah isi tanpa ketahuan** — karena membuat ulang tanda tangan butuh rahasia.
+
+## JWT_SECRET itu apa?
+
+Bukan teknologi rumit — cuma **sebaris teks acak yang disimpan di environment variable server**:
+
+```bash
+# .env di server — tidak pernah dikirim ke client, tidak pernah muncul di respons
+JWT_SECRET=9f3kL2mQxP7wT8vBzN4cH6jR1sD5gY0uAeI2oKlM3nB7vC9xZ4qW8eR6tY1uI
+```
+
+Dia adalah "alat pembuat tanda air" dalam analogi uang tadi. Server memakainya di dua momen: saat **membuat** token (campur isi + secret → tanda tangan) dan saat **memeriksa** (ulangi campuran yang sama → bandingkan hasilnya). Karena hanya server yang tahu nilai secret-nya, hanya dia yang bisa menghasilkan tanda tangan yang sah — kamu boleh menulis `"admin"` di payload, tapi tidak bisa membuat tanda tangan yang cocok untuknya.
+
+Perlakukan `JWT_SECRET` seperti password database: kalau bocor, pencurinya bisa mencetak token sah sendiri untuk nama siapa pun. Di API latihan kita nilainya disimpan sebagai environment variable di Vercel — bukan ditulis di kode, supaya tidak ikut ter-commit.
 
 Access token sengaja dibuat **berumur pendek** — di API latihan kita **15 menit** (`expiresIn: 900`). Kenapa pendek? Karena access token dikirim di setiap request dan disimpan di browser — kalau dicuri, pencurinya hanya bisa menyamar sampai token itu kedaluwarsa.
 
