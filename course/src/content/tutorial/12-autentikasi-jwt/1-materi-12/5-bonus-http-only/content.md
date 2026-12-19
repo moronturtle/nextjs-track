@@ -42,7 +42,7 @@ Register dan login kita sekarang membalas **dua hal sekaligus**: sepasang token 
 | --- | --- | --- |
 | Siapa penulis cookie | `document.cookie` di client | Header `Set-Cookie` dari server |
 | Bisa dibaca JavaScript | Ya — rentan dicuri lewat XSS | Tidak — benteng tertutup |
-| Token dibaca di mana | `bacaKuki("token_refresh")` | Tidak dibaca — browser yang mengirim |
+| Token dibaca di mana | `bacaCookie("token_refresh")` | Tidak dibaca — browser yang mengirim |
 | Refresh dipanggil bagaimana | `POST /refresh` body `{refreshToken}` | `POST /refresh` tanpa body + `credentials: "include"` |
 | Peran client | Memegang dan mengirim token | Cukup "mengizinkan cookie ikut" |
 | CORS | `Authorization` header saja | Butuh `Allow-Credentials: true` + origin persis |

@@ -172,13 +172,43 @@ Kenapa refresh token **sekali pakai** (rotasi)? **Deteksi pencurian.** Bayangkan
 
 ## Token disimpan di mana? Cookie
 
-Token perlu bertahan saat halaman di-refresh. Pertemuan ini memakai **cookie** yang ditulis JavaScript lewat `document.cookie` — bukan `localStorage`. Buka `project/lib/auth.ts` — helper kecil `tulisKuki`/`bacaKuki`/`hapusKuki`, lalu fungsi-fungsi utamanya:
+Token perlu bertahan saat halaman di-refresh — variabel biasa tidak cukup, dia ikut hilang. Browser menyediakan tiga gudang penyimpanan; bandingkan dulu sebelum memilih:
+
+| | `localStorage` | `sessionStorage` | `document.cookie` |
+| --- | --- | --- | --- |
+| Cara menulis | `localStorage.setItem(kunci, nilai)` | `sessionStorage.setItem(kunci, nilai)` | `document.cookie = "nama=nilai; ..."` |
+| Bertahan sampai | Selamanya — sampai dihapus | Tab ditutup | Umur yang kamu tulis (`max-age`) |
+| Tab/jendela baru | Ikut terbawa | Tidak — tiap tab gudang sendiri | Ikut terbawa |
+| Ikut terkirim ke server | Tidak pernah | Tidak pernah | Otomatis, tiap request ke domainnya |
+| Bisa ditulis server | Tidak | Tidak | Bisa — lewat header `Set-Cookie` |
+| Bisa dibaca JavaScript | Ya | Ya | Ya — kecuali yang `HttpOnly` |
 
 ```ts
-const KUKI_AKSES = "token_akses";
-const KUKI_REFRESH = "token_refresh";
+// localStorage — hidup selamanya sampai dihapus, tidak punya konsep umur
+localStorage.setItem("token", "abc");
+localStorage.getItem("token"); // "abc"
 
-function tulisKuki(nama: string, nilai: string, umurDetik: number) {
+// sessionStorage — hidup hanya selama tab ini terbuka
+sessionStorage.setItem("token", "abc");
+
+// cookie — satu string berisi nilai + atributnya: umur, path, SameSite
+document.cookie = "token=abc; max-age=900; path=/; SameSite=Lax";
+```
+
+`localStorage` memang paling gampang dipakai — tapi dua hal membuat cookie lebih pas untuk token:
+
+1. **Umur ikut tercatat** — `max-age=900` membuat cookie mati sendiri bersama tokennya. `localStorage` tidak punya konsep kedaluwarsa: token yang sudah hangus akan terus nongkrong di sana sampai ada yang menghapusnya.
+2. **Jalan menuju versi aman** — cookie satu-satunya dari tiga gudang ini yang **bisa ditulis server** lewat header `Set-Cookie`, termasuk versi `HttpOnly` yang tidak bisa dibaca JavaScript sama sekali. Materi bonus nanti memakai persis itu — formatnya sama, jadi upgrade tidak mengubah cara aplikasimu bekerja.
+
+Dan satu kemampuan yang kita sengaja **belum** pakai: cookie ikut terkirim otomatis ke server di tiap request. Materi utama tetap mengirim token lewat header `Authorization` — lebih netral, cara yang sama bekerja dari Postman dan aplikasi mobile. Kirim-otomatisnya baru kepakai di materi bonus httpOnly.
+
+Jadi: cookie ditulis JavaScript lewat `document.cookie`. Buka `project/lib/auth.ts` — helper kecil `tulisCookie`/`bacaCookie`/`hapusCookie`, lalu fungsi-fungsi utamanya:
+
+```ts
+const COOKIE_AKSES = "token_akses";
+const COOKIE_REFRESH = "token_refresh";
+
+function tulisCookie(nama: string, nilai: string, umurDetik: number) {
   document.cookie = `${nama}=${encodeURIComponent(nilai)}; path=/; max-age=${umurDetik}; SameSite=Lax`;
 }
 ```

@@ -2,9 +2,9 @@ import { UMUR_AKSES_DETIK, buatTokenAkses } from "@/lib/auth";
 import { jsonDenganCors, preflight } from "@/lib/cors";
 import {
   UMUR_REFRESH_DETIK,
-  bacaKukiRefresh,
+  bacaCookieRefresh,
   pakaiRefresh,
-  setKukiRefresh,
+  setCookieRefresh,
   terbitkanRefresh,
 } from "@/lib/refresh";
 
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     typeof body.refreshToken === "string" &&
     body.refreshToken !== ""
       ? body.refreshToken
-      : (bacaKukiRefresh(request) ?? "");
+      : (bacaCookieRefresh(request) ?? "");
 
   if (!refreshToken) {
     return jsonDenganCors(
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   });
   // Rotasi di cookie juga — pemakai mode httpOnly mendapat rt baru lewat
   // Set-Cookie tanpa menyentuh body.
-  return setKukiRefresh(res, refreshTokenBaru);
+  return setCookieRefresh(res, refreshTokenBaru);
 }
 
 export async function OPTIONS(request: Request) {

@@ -65,7 +65,7 @@ export async function POST_refresh(request: Request) {
 
 // === POST /api/auth/logout ===
 export async function POST_logout(request: Request) {
-  const rt = bacaKukiRefresh(request);
+  const rt = bacaCookieRefresh(request);
   if (rt) await hapusRefresh(rt);
 
   const res = Response.json({ ok: true });
@@ -82,4 +82,4 @@ declare function buatTokenAkses(nama: string): Promise<string>;
 declare function terbitkanRefresh(nama: string): Promise<string>;
 declare function pakaiRefresh(token: string): Promise<string | null>;
 declare function hapusRefresh(token: string): Promise<void>;
-declare function bacaKukiRefresh(request: Request): string | null;
+declare function bacaCookieRefresh(request: Request): string | null;

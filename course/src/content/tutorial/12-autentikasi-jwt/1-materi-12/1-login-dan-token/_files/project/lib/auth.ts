@@ -5,18 +5,18 @@ import { API_URL } from "./todo-api";
 // Cookie di sini ditulis JavaScript, jadi nilainya masih bisa dibaca
 // script lain di halaman — sama rentannya dengan localStorage. Bedanya:
 // format cookie adalah standar, sehingga mudah diganti versi server.
-const KUKI_AKSES = "token_akses";
-const KUKI_REFRESH = "token_refresh";
-const KUKI_NAMA = "nama_akun";
+const COOKIE_AKSES = "token_akses";
+const COOKIE_REFRESH = "token_refresh";
+const COOKIE_NAMA = "nama_akun";
 
 // Umur cookie refresh mengikuti umur refresh token di server (7 hari).
 const UMUR_REFRESH_DETIK = 7 * 24 * 60 * 60;
 
-function tulisKuki(nama: string, nilai: string, umurDetik: number) {
+function tulisCookie(nama: string, nilai: string, umurDetik: number) {
   document.cookie = `${nama}=${encodeURIComponent(nilai)}; path=/; max-age=${umurDetik}; SameSite=Lax`;
 }
 
-function bacaKuki(nama: string): string | null {
+function bacaCookie(nama: string): string | null {
   if (typeof document === "undefined") return null;
   const pasangan = document.cookie
     .split("; ")
@@ -24,20 +24,20 @@ function bacaKuki(nama: string): string | null {
   return pasangan ? decodeURIComponent(pasangan.slice(nama.length + 1)) : null;
 }
 
-function hapusKuki(nama: string) {
-  tulisKuki(nama, "", 0);
+function hapusCookie(nama: string) {
+  tulisCookie(nama, "", 0);
 }
 
 export function bacaTokenAkses(): string | null {
-  return bacaKuki(KUKI_AKSES);
+  return bacaCookie(COOKIE_AKSES);
 }
 
 export function bacaTokenRefresh(): string | null {
-  return bacaKuki(KUKI_REFRESH);
+  return bacaCookie(COOKIE_REFRESH);
 }
 
 export function bacaNama(): string | null {
-  return bacaKuki(KUKI_NAMA);
+  return bacaCookie(COOKIE_NAMA);
 }
 
 type Sesi = {
@@ -51,16 +51,16 @@ type Sesi = {
 function simpanSesi(data: Sesi) {
   // Umur cookie mengikuti umur token dari server — cookie ikut
   // kedaluwarsa bersama tokennya, tidak menempel lebih lama.
-  tulisKuki(KUKI_AKSES, data.accessToken, data.expiresIn);
+  tulisCookie(COOKIE_AKSES, data.accessToken, data.expiresIn);
   const umurRefresh = data.refreshExpiresIn ?? UMUR_REFRESH_DETIK;
-  tulisKuki(KUKI_REFRESH, data.refreshToken, umurRefresh);
-  tulisKuki(KUKI_NAMA, data.nama, umurRefresh);
+  tulisCookie(COOKIE_REFRESH, data.refreshToken, umurRefresh);
+  tulisCookie(COOKIE_NAMA, data.nama, umurRefresh);
 }
 
 function bersihkanSesi() {
-  hapusKuki(KUKI_AKSES);
-  hapusKuki(KUKI_REFRESH);
-  hapusKuki(KUKI_NAMA);
+  hapusCookie(COOKIE_AKSES);
+  hapusCookie(COOKIE_REFRESH);
+  hapusCookie(COOKIE_NAMA);
 }
 
 async function mintaSesi(

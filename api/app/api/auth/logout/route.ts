@@ -1,5 +1,5 @@
 import { jsonDenganCors, preflight } from "@/lib/cors";
-import { bacaKukiRefresh, hapusRefresh, hapusKukiRefresh } from "@/lib/refresh";
+import { bacaCookieRefresh, hapusRefresh, hapusCookieRefresh } from "@/lib/refresh";
 
 // Logout: hapus refresh token di server supaya tidak bisa dipakai lagi.
 // Token boleh datang dari body (mode JavaScript) atau cookie rt (mode
@@ -20,14 +20,14 @@ export async function POST(request: Request) {
     typeof body.refreshToken === "string" &&
     body.refreshToken !== ""
       ? body.refreshToken
-      : (bacaKukiRefresh(request) ?? "");
+      : (bacaCookieRefresh(request) ?? "");
 
   if (refreshToken) {
     await hapusRefresh(refreshToken);
   }
 
   const res = jsonDenganCors(request, { ok: true });
-  return hapusKukiRefresh(res);
+  return hapusCookieRefresh(res);
 }
 
 export async function OPTIONS(request: Request) {

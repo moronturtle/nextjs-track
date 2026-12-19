@@ -85,27 +85,27 @@ export async function hapusRefresh(token: string): Promise<void> {
 // Refresh token yang sama juga dikirim sebagai cookie httpOnly — JavaScript
 // tidak bisa membacanya; browser mengirimnya otomatis. SameSite=None+Secure
 // dipakai karena API dan frontend latihan berada di origin berbeda.
-const NAMA_KUKI = "rt";
+const NAMA_COOKIE = "rt";
 
-const ATRIBUT_KUKI = `HttpOnly; Secure; SameSite=None; Path=/api/auth`;
+const ATRIBUT_COOKIE = `HttpOnly; Secure; SameSite=None; Path=/api/auth`;
 
-export function setKukiRefresh(res: Response, token: string): Response {
+export function setCookieRefresh(res: Response, token: string): Response {
   res.headers.append(
     "Set-Cookie",
-    `${NAMA_KUKI}=${token}; ${ATRIBUT_KUKI}; Max-Age=${UMUR_REFRESH_DETIK}`,
+    `${NAMA_COOKIE}=${token}; ${ATRIBUT_COOKIE}; Max-Age=${UMUR_REFRESH_DETIK}`,
   );
   return res;
 }
 
-export function hapusKukiRefresh(res: Response): Response {
-  res.headers.append("Set-Cookie", `${NAMA_KUKI}=; ${ATRIBUT_KUKI}; Max-Age=0`);
+export function hapusCookieRefresh(res: Response): Response {
+  res.headers.append("Set-Cookie", `${NAMA_COOKIE}=; ${ATRIBUT_COOKIE}; Max-Age=0`);
   return res;
 }
 
-export function bacaKukiRefresh(request: Request): string | null {
+export function bacaCookieRefresh(request: Request): string | null {
   const header = request.headers.get("cookie") ?? "";
   const pasangan = header
     .split("; ")
-    .find((item) => item.startsWith(`${NAMA_KUKI}=`));
-  return pasangan ? pasangan.slice(NAMA_KUKI.length + 1) : null;
+    .find((item) => item.startsWith(`${NAMA_COOKIE}=`));
+  return pasangan ? pasangan.slice(NAMA_COOKIE.length + 1) : null;
 }
