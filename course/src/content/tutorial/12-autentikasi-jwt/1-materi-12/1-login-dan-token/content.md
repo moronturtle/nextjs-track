@@ -13,12 +13,36 @@ Selama ini aplikasimu memisahkan data lewat `?owner=nama`. Itu berhasil untuk la
 
 Pertemuan ini menggantinya dengan cara yang dipakai aplikasi nyata: **login, dapatkan sepasang token, kirim token di setiap request**.
 
+## Model-model auth yang umum dipakai
+
+Sebelum ke kodenya, kenali dulu dua cara besar yang dipakai aplikasi untuk "mengenali" pengguna:
+
+**1. Session klasik — server yang mencatat**
+
+Cara paling tua: setelah login, server menulis catatan sesi di memori atau database-nya — *"sesi abc123 = budi"* — lalu mengirim `abc123` sebagai cookie ke browser. Tiap request, browser membawa cookie itu dan server **mencari catatannya**: "abc123... oh, ini budi."
+
+Contohnya WordPress, Laravel, Rails — kebanyakan framework web generasi lama bekerja begini. Kelebihannya: sesi gampang dimatikan — hapus catatannya, pengguna keluar seketika. Kekurangannya: server harus menyimpan **dan mencari** sesi di setiap request — sepuluh ribu pengguna berarti sepuluh ribu pencarian terus-menerus. Cookie sesi juga repot saat API dipakai dari domain berbeda — urusan CORS dan `SameSite` yang nanti kamu temui di materi bonus.
+
+**2. Token / JWT — bukti yang dibawa sendiri**
+
+Cara API modern: setelah login, server **tidak mencatat apa-apa** — dia membuat token bertanda tangan berisi identitas, lalu menyerahkannya ke client. Tiap request, client menempelkan token itu di header `Authorization`; server cukup memeriksa tanda tangannya — selesai, tanpa pencarian catatan.
+
+Contohnya hampir semua API modern — GitHub, Vercel, Firebase, Supabase. Saudaranya ada juga **OAuth** ("Login dengan Google") — konsepnya sama, cuma tokennya diterbitkan Google, bukan server aplikasi.
+
+## Kenapa kita pakai JWT?
+
+- **Server stateless** — memverifikasi tanda tangan, bukan mencari di database. Request ke-1000 sama murahnya dengan request pertama; server tidak makin berat ketika pengguna makin banyak.
+- **Netral client** — token dibawa di header, bukan cookie; Postman, aplikasi mobile, CLI, atau web dari domain lain semua memakai cara yang sama. API kita memang dipakai dari banyak origin: localhost-mu, WebContainer, Vercel.
+- **Token membawa identitas** — `{"nama": "budi"}` ada di dalam JWT; server tahu siapa kamu tanpa bertanya ke database.
+
+Jujur, ada harganya: token yang sudah keluar dari server **tidak bisa ditarik kembali begitu saja** — server tidak menyimpan daftarnya. Kalau access token umur 7 hari dicuri, pencurinya bebas seminggu. Itulah kenapa desain kita bukan "satu token" melainkan **sepasang**: access token dibuat super pendek supaya jendela pencurian kecil, dan refresh token — yang *memang* dicatat server — mengisi ulang sesinya. Dapat kecepatan stateless di tiap request, tapi tetap punya rem di server.
+
 ## Dari "mengaku" menjadi "membuktikan"
 
 Alurnya seperti kartu anggota:
 
 1. Kamu membuat akun (register), lalu mengirim nama + password ke server — `POST /api/auth/login` dengan body `{"nama": "budi", "password": "rahasia123"}`.
-2. Server membuat **token** dan membalas `{accessToken, refreshToken, nama, expiresIn}` — perhatikan, ada **dua** token.
+2. Server membuat **token** dan membalas `{accessToken, refreshToken, nama, expiresIn, refreshExpiresIn}` — perhatikan, ada **dua** token, dan masing-masing diberi tahu umurnya dalam detik: `expiresIn` untuk access token, `refreshExpiresIn` untuk refresh token.
 3. Setiap request berikutnya menyertakan access token di header `Authorization`.
 4. Server memeriksa tanda tangannya. Token palsu atau diubah → ditolak. Token asli → server tahu siapa pemiliknya.
 
@@ -63,7 +87,7 @@ Beda keduanya:
 | Dipakai untuk | Setiap request ke `/api/todos` | Sekali saja, ke `/api/auth/refresh` |
 | Dicek bagaimana | Tanda tangan JWT | Cocok dengan catatan di server |
 
-Refresh token **bukan JWT** — dia cuma teks acak yang dicatat server (`refresh:<token>` → `nama`). Kalau tokennya tidak ada di catatan, server menolaknya. Karena dicatat, server bisa **mencabutnya kapan saja** — misalnya saat logout.
+Refresh token **bukan JWT** — dia cuma teks acak yang dicatat server (`refresh:<token>` → `nama`). Kalau tokennya tidak ada di catatan, server menolaknya. Karena dicatat, server bisa **menghapusnya kapan saja** — misalnya saat logout.
 
 ## Alur saat access token kedaluwarsa: a1 r1 → a2 r2
 
@@ -88,6 +112,8 @@ Ini bagian terpentingnya. Setelah login, kamu memegang pasangan **(a1, r1)** —
 
 Jadi pasangan tokenmu **bergerak terus**: `(a1, r1)` → `(a2, r2)` → `(a3, r3)` … Pengguna tidak pernah login ulang, tapi tidak ada satu token pun yang hidup lama.
 
+Satu detail penting: **umur 7 hari refresh token di-reset tiap rotasi**. Setiap `/refresh` menerbitkan `r` baru dengan umur 7 hari penuh lagi — jadi selama pengguna masih aktif membuka aplikasi, sesinya tidak pernah berakhir. Yang memaksa login ulang cuma dua hal: pengguna **diam lebih dari 7 hari** (refresh token-nya kedaluwarsa), atau refresh tokennya **dihapus** — saat logout, atau saat token bekas ketahuan dipakai dua kali.
+
 Kenapa refresh token **sekali pakai** (rotasi)? **Deteksi pencurian.** Bayangkan pencuri menyalin `r1` dan memakainya setelah kamu sudah menukar `r2`: server melihat `r1` — yang seharusnya sudah hangus — dipakai lagi. Itu bukti ada yang menyalin token, dan server bisa menolaknya. Coba di Postman: pakai `r1` dua kali → panggilan kedua dijawab `401`.
 
 ## Token disimpan di mana? Cookie
@@ -105,9 +131,9 @@ function tulisKuki(nama: string, nilai: string, umurDetik: number) {
 
 Atribut cookie-nya bermakna: `path=/` (berlaku di semua halaman), `max-age` (umur cookie — untuk token akses mengikuti `expiresIn` dari server, jadi cookie ikut kedaluwarsa bersama tokennya), `SameSite=Lax` (tidak ikut terkirim dari situs lain).
 
-Lihat juga `segarkan()` — fungsi yang menjalankan alur a1→a2 di atas: membaca refresh token dari cookie, memanggil `/api/auth/refresh`, menyimpan pasangan baru. Kalau server menolak (refresh token hangus atau dicabut), sesi dibersihkan — pengguna memang harus login ulang.
+Lihat juga `segarkan()` — fungsi yang menjalankan alur a1→a2 di atas: membaca refresh token dari cookie, memanggil `/api/auth/refresh`, menyimpan pasangan baru. Kalau server menolak (refresh token hangus atau dihapus), sesi dibersihkan — pengguna memang harus login ulang.
 
-Dan `keluar()` sekarang bekerja dua arah: menghapus cookie **dan** memberi tahu server untuk mencabut refresh token lewat `/api/auth/logout` — token yang sempat disalin siapa pun ikut mati.
+Dan `keluar()` sekarang bekerja dua arah: menghapus cookie **dan** memberi tahu server untuk menghapus refresh token lewat `/api/auth/logout` — token yang sempat disalin siapa pun ikut mati.
 
 :::warning{title="Catatan jujur soal cookie JavaScript"}
 Cookie yang ditulis `document.cookie` masih bisa dibaca script apa pun di halamanmu — soal ketahanan terhadap script jahat, **sama saja dengan localStorage**. Keunggulannya: formatnya standar (umur, path, SameSite) dan ini jalan menuju versi aman — cookie `httpOnly` yang di-set server dan tidak bisa disentuh JavaScript sama sekali. Itu dibahas di materi bonus.
@@ -117,7 +143,7 @@ Cookie yang ditulis `document.cookie` masih bisa dibaca script apa pun di halama
 
 Alurnya bisa kamu buktikan tanpa browser — jalankan API lokal (`http://localhost:3001`) atau pakai alamat yang diberikan mentor:
 
-1. `POST /api/auth/register` body `{"nama": "budi", "password": "rahasia123"}` → dapat `(a1, r1)` + `expiresIn: 900`.
+1. `POST /api/auth/register` body `{"nama": "budi", "password": "rahasia123"}` → dapat `(a1, r1)` + `expiresIn: 900` + `refreshExpiresIn: 604800`.
 2. `GET /api/auth/me` dengan header `Authorization: Bearer <a1>` → `{"nama": "budi"}` — contoh endpoint terproteksi yang menjawab pemilik token.
 3. `POST /api/auth/refresh` body `{"refreshToken": "<r1>"}` → dapat `(a2, r2)` — `r1` langsung hangus.
 4. Ulangi langkah 3 dengan `r1` **lagi** → `401` — rotasi bekerja, token bekas ditolak.
@@ -126,10 +152,11 @@ Alurnya bisa kamu buktikan tanpa browser — jalankan API lokal (`http://localho
 
 ## Ringkasan
 
+- ✅ Dua model besar: **session** (server mencatat sesi, client membawa id-nya) vs **token/JWT** (bukti ditandatangani, server tidak mencatat) — API kita pakai JWT karena stateless, netral client, dan identitasnya ada di dalam token.
 - ✅ `?owner=` = mengaku; token = membuktikan — hanya server yang bisa membuatnya.
-- ✅ Register membuat akun (password di-hash); login membalas `{accessToken, refreshToken, nama, expiresIn}`.
+- ✅ Register membuat akun (password di-hash); login membalas `{accessToken, refreshToken, nama, expiresIn, refreshExpiresIn}` — umur tiap token diberi tahu dalam detik.
 - ✅ **Access token** = JWT umur pendek (15 mnt) yang ditempel di tiap request; **refresh token** = string acak umur panjang (7 hari) yang dicatat server, khusus untuk menukar access token baru.
 - ✅ Alur kedaluwarsa: `401` → tukar refresh token → dapat pasangan baru — `(a1, r1)` → `(a2, r2)` → `(a3, r3)`. Token lama hangus begitu dipakai (rotasi = deteksi pencurian).
-- ✅ Token disimpan di cookie lewat `document.cookie`; `keluar()` menghapus cookie dan mencabut refresh token di server.
+- ✅ Token disimpan di cookie lewat `document.cookie`; `keluar()` menghapus cookie dan menghapus refresh token di server.
 
 Berikutnya: halaman register — pengguna membuat akunnya sendiri lewat form.

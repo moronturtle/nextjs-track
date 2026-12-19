@@ -76,7 +76,7 @@ Dibaca pelan-pelan:
 2. `segarkan()` berjalan — membaca `r1` dari cookie → `POST /api/auth/refresh` → sepasang `(a2, r2)` tersimpan.
 3. `kirimRequest` memanggil **dirinya sendiri** dengan `sudahCobaLagi = true` → request yang sama diulang, kini membawa `a2` → server menerima.
 
-Pengguna tidak melihat apa-apa — dari matanya, request biasa saja berhasil. `sudahCobaLagi` adalah rem: kalau setelah refresh server masih menjawab `401` (refresh token hangus/dicabut), loop berhenti dan error "Sesi berakhir" tampil lewat state `error` yang sudah ada — pengguna tahu harus login ulang.
+Pengguna tidak melihat apa-apa — dari matanya, request biasa saja berhasil. `sudahCobaLagi` adalah rem: kalau setelah refresh server masih menjawab `401` (refresh token hangus/dihapus), loop berhenti dan error "Sesi berakhir" tampil lewat state `error` yang sudah ada — pengguna tahu harus login ulang.
 
 Ini bukti alur `(a1, r1)` → `(a2, r2)` benar-benar hidup di kode — bukan cuma diagram.
 

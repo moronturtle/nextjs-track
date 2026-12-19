@@ -45,14 +45,16 @@ type Sesi = {
   refreshToken: string;
   nama: string;
   expiresIn: number;
+  refreshExpiresIn?: number;
 };
 
 function simpanSesi(data: Sesi) {
-  // Umur cookie akses mengikuti expiresIn dari server — cookie ikut
+  // Umur cookie mengikuti umur token dari server — cookie ikut
   // kedaluwarsa bersama tokennya, tidak menempel lebih lama.
   tulisKuki(KUKI_AKSES, data.accessToken, data.expiresIn);
-  tulisKuki(KUKI_REFRESH, data.refreshToken, UMUR_REFRESH_DETIK);
-  tulisKuki(KUKI_NAMA, data.nama, UMUR_REFRESH_DETIK);
+  const umurRefresh = data.refreshExpiresIn ?? UMUR_REFRESH_DETIK;
+  tulisKuki(KUKI_REFRESH, data.refreshToken, umurRefresh);
+  tulisKuki(KUKI_NAMA, data.nama, umurRefresh);
 }
 
 function bersihkanSesi() {
@@ -98,7 +100,7 @@ export async function segarkan(): Promise<boolean> {
     body: JSON.stringify({ refreshToken }),
   });
   if (!res.ok) {
-    // Refresh token hangus/dicabut — sesi benar-benar selesai.
+    // Refresh token hangus/dihapus — sesi benar-benar selesai.
     bersihkanSesi();
     return false;
   }
@@ -106,7 +108,7 @@ export async function segarkan(): Promise<boolean> {
   return true;
 }
 
-// Keluar: hapus cookie, lalu cabut refresh token di server supaya
+// Keluar: hapus cookie, lalu hapus refresh token di server supaya
 // tidak bisa dipakai lagi — bahkan oleh yang sempat menyalinnya.
 export async function keluar(): Promise<void> {
   const refreshToken = bacaTokenRefresh();

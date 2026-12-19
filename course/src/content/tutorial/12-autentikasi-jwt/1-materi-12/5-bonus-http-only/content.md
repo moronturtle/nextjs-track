@@ -47,7 +47,7 @@ Register dan login kita sekarang membalas **dua hal sekaligus**: sepasang token 
 | Peran client | Memegang dan mengirim token | Cukup "mengizinkan cookie ikut" |
 | CORS | `Authorization` header saja | Butuh `Allow-Credentials: true` + origin persis |
 
-Route `/api/auth/refresh` menerima **keduanya**: ada `refreshToken` di body → pakai itu; tidak ada → baca cookie `rt`. Hasil rotasinya pun dikirim dua arah — pasangan baru di body *dan* `Set-Cookie` baru. Logout mencabut keduanya (`Set-Cookie: rt=; Max-Age=0` menghapus cookie di browser).
+Route `/api/auth/refresh` menerima **keduanya**: ada `refreshToken` di body → pakai itu; tidak ada → baca cookie `rt`. Hasil rotasinya pun dikirim dua arah — pasangan baru di body *dan* `Set-Cookie` baru. Logout menghapus keduanya (`Set-Cookie: rt=; Max-Age=0` menghapus cookie di browser).
 
 ## Kode client versi httpOnly
 

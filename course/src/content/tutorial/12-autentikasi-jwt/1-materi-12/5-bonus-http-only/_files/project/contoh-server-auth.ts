@@ -66,7 +66,7 @@ export async function POST_refresh(request: Request) {
 // === POST /api/auth/logout ===
 export async function POST_logout(request: Request) {
   const rt = bacaKukiRefresh(request);
-  if (rt) await cabutRefresh(rt);
+  if (rt) await hapusRefresh(rt);
 
   const res = Response.json({ ok: true });
   // Max-Age=0 menghapus cookie di browser.
@@ -81,5 +81,5 @@ export async function POST_logout(request: Request) {
 declare function buatTokenAkses(nama: string): Promise<string>;
 declare function terbitkanRefresh(nama: string): Promise<string>;
 declare function pakaiRefresh(token: string): Promise<string | null>;
-declare function cabutRefresh(token: string): Promise<void>;
+declare function hapusRefresh(token: string): Promise<void>;
 declare function bacaKukiRefresh(request: Request): string | null;

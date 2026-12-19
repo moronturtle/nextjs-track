@@ -1,6 +1,7 @@
 import { UMUR_AKSES_DETIK, buatTokenAkses } from "@/lib/auth";
 import { jsonDenganCors, preflight } from "@/lib/cors";
 import {
+  UMUR_REFRESH_DETIK,
   bacaKukiRefresh,
   pakaiRefresh,
   setKukiRefresh,
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
     refreshToken: refreshTokenBaru,
     nama,
     expiresIn: UMUR_AKSES_DETIK,
+    refreshExpiresIn: UMUR_REFRESH_DETIK,
   });
   // Rotasi di cookie juga — pemakai mode httpOnly mendapat rt baru lewat
   // Set-Cookie tanpa menyentuh body.

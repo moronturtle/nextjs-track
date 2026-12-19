@@ -70,8 +70,8 @@ export async function pakaiRefresh(token: string): Promise<string | null> {
   return catatan.nama;
 }
 
-// Mencabut refresh token tanpa memakainya — dipakai saat logout.
-export async function cabutRefresh(token: string): Promise<void> {
+// Menghapus refresh token tanpa memakainya — dipakai saat logout.
+export async function hapusRefresh(token: string): Promise<void> {
   if (redis) {
     await redis.del(kunci(token));
     return;

@@ -78,6 +78,17 @@
           pembahasan: "Query parameter adalah teks bebas — siapa pun bisa menulis ?owner=siapapun. Token membuktikan identitas karena hanya server yang bisa membuatnya.",
         },
         {
+          soal: "Apa beda session klasik dan token JWT?",
+          opsi: [
+            "Session = server mencatat sesi dan mencarinya tiap request; JWT = bukti ditandatangani yang dibawa client — server tidak mencatat apa-apa",
+            "Session hanya untuk mobile, JWT hanya untuk web",
+            "Session tidak bisa logout, JWT bisa",
+            "Keduanya sama, hanya beda nama",
+          ],
+          jawaban: 0,
+          pembahasan: "Session menitipkan pekerjaan ke server (simpan + cari catatan tiap request); JWT menitipkan bukti ke client — verifikasi tanda tangan jadi murah dan bekerja sama dari Postman, mobile, atau web beda domain.",
+        },
+        {
           soal: "Apa yang membuat JWT tidak bisa dipalsukan?",
           opsi: [
             "Tanda tangan kriptografi di bagian akhir — isi yang diubah membuat tanda tangan tidak cocok",

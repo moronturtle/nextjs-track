@@ -49,7 +49,7 @@ const daftarEndpoint = [
   {
     method: "POST",
     path: "/api/auth/logout",
-    keterangan: "Logout — body { refreshToken }, token dicabut di server",
+    keterangan: "Logout — body { refreshToken }, token dihapus di server",
   },
   {
     method: "GET",

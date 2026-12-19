@@ -74,6 +74,11 @@ export const spesifikasiOpenApi = {
             description: "Umur access token dalam detik.",
             example: 900,
           },
+          refreshExpiresIn: {
+            type: "number",
+            description: "Umur refresh token dalam detik — dihitung ulang tiap rotasi.",
+            example: 604800,
+          },
         },
       },
     },
@@ -513,7 +518,7 @@ export const spesifikasiOpenApi = {
     },
     "/api/auth/logout": {
       post: {
-        summary: "Logout dan cabut refresh token",
+        summary: "Logout dan hapus refresh token",
         description:
           "Menghapus refresh token di server supaya tidak bisa dipakai lagi — " +
           "dari body `{refreshToken}` atau cookie httpOnly `rt`; cookie `rt` di browser ikut dihapus. " +
@@ -533,7 +538,7 @@ export const spesifikasiOpenApi = {
         },
         responses: {
           "200": {
-            description: "Refresh token dicabut (atau memang tidak dikenal).",
+            description: "Refresh token dihapus (atau memang tidak dikenal).",
             content: {
               "application/json": {
                 schema: {

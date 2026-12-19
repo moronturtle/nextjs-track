@@ -13,9 +13,13 @@ Lanjutkan **project yang sama** dari tugas pertemuan 01 sampai 11. Jangan membua
 
 ## Yang dibuat
 
-Ganti pemisahan data `?owner=` dengan alur login JWT sungguhan:
+Ganti pemisahan data `?owner=` dengan alur login JWT sungguhan. Tiga konsep yang akan terpasang di project-mu:
 
-- `lib/auth.ts` — `daftar(nama, password)` memanggil `POST /api/auth/register`, `masuk(nama, password)` memanggil `POST /api/auth/login`; keduanya menyimpan `accessToken` + `refreshToken` + `nama` sebagai **cookie** lewat `document.cookie`; `bacaTokenAkses()`/`bacaTokenRefresh()`/`bacaNama()` membacanya; `segarkan()` menukar refresh token lewat `POST /api/auth/refresh`; `keluar()` menghapus cookie **dan** mencabut refresh token lewat `POST /api/auth/logout`.
+- **Sepasang token di cookie** — `accessToken` (15 menit) + `refreshToken` (7 hari, dicatat server). Access kedaluwarsa → `kirimRequest` menukarnya otomatis lewat `/api/auth/refresh` (rotasi) lalu mengulangi request.
+- **Public vs protected route** — `/`, `/login`, `/daftar` bebas dibuka; `/todo/*` dipagari `GerbangLogin` yang dipasang sekali di `app/todo/layout.tsx`.
+- **Logout dua arah** — `keluar()` menghapus cookie di browser **dan** menghapus refresh token lewat `POST /api/auth/logout` supaya sesi mati juga di server.
+
+- `lib/auth.ts` — `daftar(nama, password)` memanggil `POST /api/auth/register`, `masuk(nama, password)` memanggil `POST /api/auth/login`; keduanya menyimpan `accessToken` + `refreshToken` + `nama` sebagai **cookie** lewat `document.cookie`; `bacaTokenAkses()`/`bacaTokenRefresh()`/`bacaNama()` membacanya; `segarkan()` menukar refresh token lewat `POST /api/auth/refresh`; `keluar()` menghapus cookie **dan** menghapus refresh token lewat `POST /api/auth/logout`.
 - `lib/todo-api.ts` — `kirimRequest` menambahkan `Authorization: Bearer <accessToken>` bila token ada; saat `401` memanggil `segarkan()` lalu mengulangi request sekali; **hapus semua `?owner=`** dan argumen `owner` dari `bacaTodos`, `tambahTodo`, `ubahTodo`, `hapusTodo`.
 - `app/daftar/page.tsx` + `app/daftar/_components/form-daftar.tsx` — form register → `daftar()` → `window.location.assign("/todo")`; error `400`/`409` ditampilkan apa adanya.
 - `app/login/page.tsx` + `app/login/_components/form-login.tsx` — form login → `masuk()` → `window.location.assign("/todo")`; error `401` ditampilkan apa adanya.
@@ -50,7 +54,7 @@ npx tsc --noEmit
 - [ ] Access token kedaluwarsa dipulihkan otomatis lewat `/api/auth/refresh` (request diulang sekali).
 - [ ] `GerbangLogin` melindungi `/todo`; beranda `/` tetap publik.
 - [ ] Error `400`/`401`/`409` dari server ditampilkan apa adanya.
-- [ ] Tombol Keluar menghapus cookie dan mencabut refresh token di server.
+- [ ] Tombol Keluar menghapus cookie dan menghapus refresh token di server.
 - [ ] Semua fitur dari pertemuan sebelumnya tetap berjalan.
 - [ ] Lint dan pemeriksaan TypeScript selesai tanpa error.
 

@@ -71,7 +71,7 @@ onClick={async () => {
 }}
 ```
 
-`keluar()` di `lib/auth.ts` sekarang `async`: menghapus ketiga cookie **dan** memanggil `POST /api/auth/logout` — server mencabut refresh token dari catatannya. Cookie di browsermu hilang, token di server mati — rangkaian `(a, r)` benar-benar putus, bukan cuma "browser lupa". Setelah itu muat ulang ke beranda publik `/`.
+`keluar()` di `lib/auth.ts` sekarang `async`: menghapus ketiga cookie **dan** memanggil `POST /api/auth/logout` — server menghapus refresh token dari catatannya. Cookie di browsermu hilang, token di server mati — rangkaian `(a, r)` benar-benar putus, bukan cuma "browser lupa". Setelah itu muat ulang ke beranda publik `/`.
 
 Kenapa `await` dulu baru pindah? Supaya request `logout` selesai terkirim sebelum halaman berganti — kalau navigasi mendahului, request-nya bisa terputus di tengah jalan.
 
@@ -92,7 +92,7 @@ Gerbang ini berjalan di browser — pengguna berotak-atik DevTools bisa memaksa 
 - ✅ Route publik (`/`, `/login`, `/daftar`) bebas; route terproteksi (`/todo/*`) dipagari `GerbangLogin` sekali di layout.
 - ✅ Gerbang memeriksa **kedua** token — access token kedaluwarsa masih bisa pulih lewat refresh.
 - ✅ Provider berada **di dalam** gerbang — request pertama selalu membawa token.
-- ✅ `keluar()` menghapus cookie + mencabut refresh token di server; sesi putus di dua sisi.
+- ✅ `keluar()` menghapus cookie + menghapus refresh token di server; sesi putus di dua sisi.
 - ✅ Gerbang client = kenyamanan; tembok sebenarnya = `401` di server.
 
 Selanjutnya materi bonus opsional — memindahkan refresh token ke cookie `httpOnly` yang tidak bisa disentuh JavaScript sama sekali.

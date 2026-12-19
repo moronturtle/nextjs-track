@@ -1,5 +1,5 @@
 import { UMUR_AKSES_DETIK, buatTokenAkses } from "@/lib/auth";
-import { setKukiRefresh, terbitkanRefresh } from "@/lib/refresh";
+import { setKukiRefresh, terbitkanRefresh, UMUR_REFRESH_DETIK } from "@/lib/refresh";
 import { jsonDenganCors, preflight } from "@/lib/cors";
 import { daftarUser } from "@/lib/users";
 
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   const refreshToken = await terbitkanRefresh(nama);
   const res = jsonDenganCors(
     request,
-    { accessToken, refreshToken, nama, expiresIn: UMUR_AKSES_DETIK },
+    { accessToken, refreshToken, nama, expiresIn: UMUR_AKSES_DETIK, refreshExpiresIn: UMUR_REFRESH_DETIK },
     { status: 201 },
   );
   // Token yang sama juga dikirim sebagai cookie httpOnly — client boleh
