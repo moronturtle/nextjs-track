@@ -108,6 +108,19 @@ export async function segarkan(): Promise<boolean> {
   return true;
 }
 
+// Memanggil endpoint yang benar-benar dipagari token — /api/auth/me menolak
+// tanpa Bearer (tidak ada cadangan ?owner=). Pola sama seperti kirimRequest:
+// 401 → tukar refresh token → ulangi request sekali.
+export async function siapaSaya(): Promise<{ nama: string } | null> {
+  const kirim = () =>
+    fetch(`${API_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${bacaTokenAkses()}` },
+    });
+  let res = await kirim();
+  if (res.status === 401 && (await segarkan())) res = await kirim();
+  return res.ok ? ((await res.json()) as { nama: string }) : null;
+}
+
 // Keluar: hapus cookie, lalu hapus refresh token di server supaya
 // tidak bisa dipakai lagi — bahkan oleh yang sempat menyalinnya.
 export async function keluar(): Promise<void> {

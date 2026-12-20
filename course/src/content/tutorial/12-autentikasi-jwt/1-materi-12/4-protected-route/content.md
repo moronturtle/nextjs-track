@@ -56,9 +56,29 @@ Urutan pembungkusnya penting: `GerbangLogin` di luar. Provider baru dipasang **s
 
 ## Sisi publik: beranda `/`
 
-Sementara itu `app/page.tsx` — beranda — tetap bebas dibuka tanpa login. Isinya kartu sambutan dengan `StatusMasuk` (`app/_components/status-masuk.tsx`) — komponen kecil yang membaca `nama_akun` dari cookie dan menampilkan "Masuk sebagai budi." kalau ada sesi, atau "Kamu belum masuk." kalau tidak. Di bawahnya tiga tautan: **Buka daftar tugas** (route terproteksi — akan kena gerbang kalau belum login), **Masuk**, dan **Daftar**.
+Sementara itu `app/page.tsx` — beranda — tetap bebas dibuka tanpa login. Isinya kartu sambutan dengan `StatusMasuk` (`app/_components/status-masuk.tsx`) — komponen kecil yang membaca `nama_akun` dari cookie dan menampilkan "Masuk sebagai budi." kalau ada sesi, atau "Kamu belum masuk." kalau tidak. Di bawahnya empat tautan: **Buka daftar tugas** (route terproteksi — akan kena gerbang kalau belum login), **Lihat akun** (juga terproteksi), **Masuk**, dan **Daftar**.
 
 Kontrasnya langsung terasa: `/` menjawab siapa pun, `/todo` meminta bukti.
+
+## Halaman terproteksi kedua: `/akun`
+
+Satu hal yang jujur perlu kamu tahu: `/api/todos` di server latihan kita **tidak murni terproteksi** — tanpa token dia jatuh ke `?owner=` (cadangan supaya lesson lama tetap jalan). Endpoint yang benar-benar menolak request tanpa Bearer adalah `GET /api/auth/me` — dan itulah yang dipakai halaman baru **`/akun`**.
+
+Buka `project/app/akun/page.tsx` — halaman terproteksi kedua, dipagari `GerbangLogin` yang sama. Isinya `profil-akun.tsx` yang memanggil `siapaSaya()` dari `lib/auth.ts`:
+
+```ts
+export async function siapaSaya(): Promise<{ nama: string } | null> {
+  const kirim = () =>
+    fetch(`${API_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${bacaTokenAkses()}` },
+    });
+  let res = await kirim();
+  if (res.status === 401 && (await segarkan())) res = await kirim();
+  return res.ok ? await res.json() : null;
+}
+```
+
+Polanya persis `kirimRequest`: `401` → `segarkan()` → ulangi sekali. Jadi `/akun` adalah halaman dengan **dua lapis perlindungan**: gerbang client menjaga halamannya, dan server menjaga datanya. Bedanya dengan `/todo`: kalau kamu paksa `bolehMasuk` jadi `true` lewat DevTools, `/akun` tetap menampilkan "Memuat..." selamanya — datanya tidak pernah datang karena server menolak.
 
 ## Tombol Keluar sekarang bekerja dua arah
 
@@ -76,7 +96,7 @@ onClick={async () => {
 Kenapa `await` dulu baru pindah? Supaya request `logout` selesai terkirim sebelum halaman berganti — kalau navigasi mendahului, request-nya bisa terputus di tengah jalan.
 
 :::info{title="Gerbang client, bukan tembok"}
-Gerbang ini berjalan di browser — pengguna berotak-atik DevTools bisa memaksa `bolehMasuk = true`. Itu wajar: tembok sebenarnya ada di **server** — tanpa token sah, `/api/todos` tetap menjawab `401`. Gerbang client hanya soal kenyamanan: mengarahkan tamu ke pintu login, bukan menampilkan layar rusak. Pertahanan sungguhan tetap di API.
+Gerbang ini berjalan di browser — pengguna berotak-atik DevTools bisa memaksa `bolehMasuk = true`. Itu wajar: tembok sebenarnya ada di **server** — tanpa token sah, endpoint terproteksi seperti `/api/auth/me` tetap menjawab `401` (catatan: `/api/todos` masih menerima `?owner=` sebagai cadangan di server latihan). Gerbang client hanya soal kenyamanan: mengarahkan tamu ke pintu login, bukan menampilkan layar rusak. Pertahanan sungguhan tetap di API.
 :::
 
 ## Buktikan sendiri
@@ -86,10 +106,11 @@ Gerbang ini berjalan di browser — pengguna berotak-atik DevTools bisa memaksa 
 - Login → `/todo` terbuka, tertulis "Masuk sebagai budi." → kembali ke `/` → "Masuk sebagai budi."
 - Keluar → kembali ke `/` → "Kamu belum masuk." → buka `/todo` → kena gerbang lagi.
 - Di DevTools → Network saat klik Keluar: ada `POST /api/auth/logout`. Di Postman, tukar `r` yang sama → `401` — server ikut mematikannya.
+- Buka `/akun` → "nama: budi" dari `GET /api/auth/me`. Hapus semua cookie → buka `/akun` lagi → kena gerbang; di Postman tanpa Bearer → `401`.
 
 ## Ringkasan
 
-- ✅ Route publik (`/`, `/login`, `/daftar`) bebas; route terproteksi (`/todo/*`) dipagari `GerbangLogin` sekali di layout.
+- ✅ Route publik (`/`, `/login`, `/daftar`) bebas; route terproteksi (`/todo/*`, `/akun`) dipagari `GerbangLogin`.
 - ✅ Gerbang memeriksa **kedua** token — access token kedaluwarsa masih bisa pulih lewat refresh.
 - ✅ Provider berada **di dalam** gerbang — request pertama selalu membawa token.
 - ✅ `keluar()` menghapus cookie + menghapus refresh token di server; sesi putus di dua sisi.

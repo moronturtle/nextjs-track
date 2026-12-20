@@ -17,6 +17,12 @@ export default function HalamanUtama() {
             Buka daftar tugas
           </Link>
           <Link
+            href="/akun"
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:border-indigo-400"
+          >
+            Lihat akun
+          </Link>
+          <Link
             href="/login"
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:border-indigo-400"
           >

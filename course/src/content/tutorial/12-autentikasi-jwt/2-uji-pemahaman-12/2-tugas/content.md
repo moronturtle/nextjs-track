@@ -19,13 +19,14 @@ Ganti pemisahan data `?owner=` dengan alur login JWT sungguhan. Tiga konsep yang
 - **Public vs protected route** — `/`, `/login`, `/daftar` bebas dibuka; `/todo/*` dipagari `GerbangLogin` yang dipasang sekali di `app/todo/layout.tsx`.
 - **Logout dua arah** — `keluar()` menghapus cookie di browser **dan** menghapus refresh token lewat `POST /api/auth/logout` supaya sesi mati juga di server.
 
-- `lib/auth.ts` — `daftar(nama, password)` memanggil `POST /api/auth/register`, `masuk(nama, password)` memanggil `POST /api/auth/login`; keduanya menyimpan `accessToken` + `refreshToken` + `nama` sebagai **cookie** lewat `document.cookie`; `bacaTokenAkses()`/`bacaTokenRefresh()`/`bacaNama()` membacanya; `segarkan()` menukar refresh token lewat `POST /api/auth/refresh`; `keluar()` menghapus cookie **dan** menghapus refresh token lewat `POST /api/auth/logout`.
+- `lib/auth.ts` — `daftar(nama, password)` memanggil `POST /api/auth/register`, `masuk(nama, password)` memanggil `POST /api/auth/login`; keduanya menyimpan `accessToken` + `refreshToken` + `nama` sebagai **cookie** lewat `document.cookie`; `bacaTokenAkses()`/`bacaTokenRefresh()`/`bacaNama()` membacanya; `segarkan()` menukar refresh token lewat `POST /api/auth/refresh`; `siapaSaya()` memanggil `GET /api/auth/me` dengan Bearer (`401` → `segarkan()` → ulangi sekali); `keluar()` menghapus cookie **dan** menghapus refresh token lewat `POST /api/auth/logout`.
 - `lib/todo-api.ts` — `kirimRequest` menambahkan `Authorization: Bearer <accessToken>` bila token ada; saat `401` memanggil `segarkan()` lalu mengulangi request sekali; **hapus semua `?owner=`** dan argumen `owner` dari `bacaTodos`, `tambahTodo`, `ubahTodo`, `hapusTodo`.
 - `app/daftar/page.tsx` + `app/daftar/_components/form-daftar.tsx` — form register → `daftar()` → `window.location.assign("/todo")`; error `400`/`409` ditampilkan apa adanya.
 - `app/login/page.tsx` + `app/login/_components/form-login.tsx` — form login → `masuk()` → `window.location.assign("/todo")`; error `401` ditampilkan apa adanya.
 - `TodoProvider` — hapus konstanta `OWNER`; sesuaikan pemanggilan fungsi API.
 - `components/gerbang-login.tsx` — gerbang yang memeriksa cookie token; dipasang membungkus `TodoProvider` di `app/todo/layout.tsx` supaya request pertama sudah membawa token.
-- `app/page.tsx` — beranda publik dengan `StatusMasuk` + tautan ke `/todo`, `/login`, `/daftar`.
+- `app/page.tsx` — beranda publik dengan `StatusMasuk` + tautan ke `/todo`, `/akun`, `/login`, `/daftar`.
+- `app/akun/page.tsx` + `app/akun/_components/profil-akun.tsx` — halaman terproteksi kedua; isinya jawaban `GET /api/auth/me` — endpoint yang benar-benar menolak request tanpa Bearer (tidak ada cadangan `?owner=` seperti `/api/todos`).
 - `TodoApp` — menampilkan "Masuk sebagai {nama}" + tombol **Keluar** yang `await keluar()` lalu kembali ke `/`.
 
 ## Buktikan sendiri
@@ -37,6 +38,7 @@ Ganti pemisahan data `?owner=` dengan alur login JWT sungguhan. Tiga konsep yang
 - Hapus cookie `token_akses` saja → refresh → daftar tetap termuat dan ada panggilan ke `/api/auth/refresh` di Network (pasangan token berotasi).
 - Hapus kedua cookie token → `401` → "Sesi berakhir. Silakan login kembali."
 - Keluar → request `POST /api/auth/logout` terkirim → kembali ke `/` → `/todo` terpagari lagi.
+- Buka `/akun` → nama dari `/api/auth/me` tampil; tanpa login → kena gerbang.
 
 ## Periksa project
 
@@ -52,7 +54,8 @@ npx tsc --noEmit
 - [ ] `?owner=` sudah tidak dipakai — identitas datang dari access token.
 - [ ] Register (`/daftar`) dan login (`/login`) menyimpan sepasang token di cookie; semua request membawa `Authorization`.
 - [ ] Access token kedaluwarsa dipulihkan otomatis lewat `/api/auth/refresh` (request diulang sekali).
-- [ ] `GerbangLogin` melindungi `/todo`; beranda `/` tetap publik.
+- [ ] `GerbangLogin` melindungi `/todo` dan `/akun`; beranda `/` tetap publik.
+- [ ] `/akun` menampilkan nama dari `GET /api/auth/me` — endpoint yang menolak tanpa Bearer.
 - [ ] Error `400`/`401`/`409` dari server ditampilkan apa adanya.
 - [ ] Tombol Keluar menghapus cookie dan menghapus refresh token di server.
 - [ ] Semua fitur dari pertemuan sebelumnya tetap berjalan.
