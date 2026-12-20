@@ -236,9 +236,35 @@ function tulisCookie(nama: string, nilai: string, umurDetik: number) {
 
 Atribut cookie-nya bermakna: `path=/` (berlaku di semua halaman), `max-age` (umur cookie — untuk token akses mengikuti `expiresIn` dari server, jadi cookie ikut kedaluwarsa bersama tokennya), `SameSite=Lax` (tidak ikut terkirim dari situs lain).
 
-Lihat juga `segarkan()` — fungsi yang menjalankan alur a1→a2 di atas: membaca refresh token dari cookie, memanggil `/api/auth/refresh`, menyimpan pasangan baru. Kalau server menolak (refresh token hangus atau dihapus), sesi dibersihkan — pengguna memang harus login ulang.
+## Fungsi-fungsi di `lib/auth.ts`
 
-Dan `keluar()` sekarang bekerja dua arah: menghapus cookie **dan** memberi tahu server untuk menghapus refresh token lewat `/api/auth/logout` — token yang sempat disalin siapa pun ikut mati.
+File ini terlihat panjang, tapi isinya tiga kelompok kecil. Helper internal dulu — tidak dipanggil dari luar:
+
+| Fungsi | Tugasnya |
+| --- | --- |
+| `tulisCookie` / `bacaCookie` / `hapusCookie` | Menulis, membaca, menghapus satu cookie lewat `document.cookie` |
+| `simpanSesi` | Menulis tiga cookie sekaligus setelah server menjawab: `token_akses`, `token_refresh`, `nama_akun` |
+| `bersihkanSesi` | Kebalikannya — menghapus ketiga cookie |
+| `mintaSesi` | Memanggil endpoint auth (`/login` atau `/register`), lalu `simpanSesi` hasilnya |
+
+Lalu fungsi yang dipanggil komponenmu:
+
+| Fungsi | Dipakai untuk |
+| --- | --- |
+| `masuk(nama, password)` | `POST /api/auth/login` — lewat `mintaSesi`, sukses langsung login |
+| `daftar(nama, password)` | `POST /api/auth/register` — sama, akun baru langsung punya sesi |
+| `bacaTokenAkses()` | Membaca cookie `token_akses` — dipakai `kirimRequest` untuk menempel `Bearer` |
+| `bacaTokenRefresh()` | Membaca cookie `token_refresh` — dipakai `segarkan` dan gerbang login |
+| `bacaNama()` | Membaca cookie `nama_akun` — untuk tulisan "Masuk sebagai budi" |
+| `segarkan()` | Menukar refresh token dengan sepasang token baru — alur `a1 → a2` |
+| `siapaSaya()` | `GET /api/auth/me` — endpoint yang benar-benar dipagari token |
+| `keluar()` | Logout dua arah: hapus cookie + hapus refresh token di server |
+
+Dua yang patut dilihat lebih dekat:
+
+`segarkan()` menjalankan alur a1→a2 di atas: membaca refresh token dari cookie, memanggil `/api/auth/refresh`, menyimpan pasangan baru lewat `simpanSesi`. Kalau server menolak (refresh token hangus atau dihapus), `bersihkanSesi` dipanggil — sesi benar-benar selesai dan pengguna memang harus login ulang.
+
+`keluar()` bekerja dua arah: menghapus cookie **dan** memberi tahu server untuk menghapus refresh token lewat `/api/auth/logout` — token yang sempat disalin siapa pun ikut mati.
 
 :::warning{title="Catatan jujur soal cookie JavaScript"}
 Cookie yang ditulis `document.cookie` masih bisa dibaca script apa pun di halamanmu — soal ketahanan terhadap script jahat, **sama saja dengan localStorage**. Keunggulannya: formatnya standar (umur, path, SameSite) dan ini jalan menuju versi aman — cookie `httpOnly` yang di-set server dan tidak bisa disentuh JavaScript sama sekali. Itu dibahas di materi bonus.

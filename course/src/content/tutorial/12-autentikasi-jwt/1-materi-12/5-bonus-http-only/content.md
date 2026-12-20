@@ -71,22 +71,124 @@ Register dan login kita sekarang membalas **dua hal sekaligus**: sepasang token 
 
 Route `/api/auth/refresh` menerima **keduanya**: ada `refreshToken` di body → pakai itu; tidak ada → baca cookie `rt`. Hasil rotasinya pun dikirim dua arah — pasangan baru di body *dan* `Set-Cookie` baru. Logout menghapus keduanya (`Set-Cookie: rt=; Max-Age=0` menghapus cookie di browser).
 
-## Kode client versi httpOnly
+## Baris yang berubah — cookie biasa vs httpOnly
 
-Buka `project/lib/api-cookie.ts` — `kirimRequest` versi mode ini. Dua perubahan kunci dibanding `kirimRequest` materi utama:
+Hanya empat titik kecil yang beda — selebihnya identik. Ini dia berdampingan:
+
+**1. Menyimpan refresh token**
 
 ```ts
-const res = await fetch(`${API_URL}/api/auth/refresh`, {
-  method: "POST",
-  credentials: "include", // izinkan cookie rt ikut terkirim
-});
-// body TIDAK dikirim — browser sendiri yang menyelipkan cookie rt
+// Mode biasa — JavaScript kita yang menulisnya (lib/auth.ts)
+document.cookie = `token_refresh=${r}; max-age=604800; SameSite=Lax`;
 ```
 
-- `credentials: "include"` memberi tahu fetch untuk membawa cookie lintas origin. Tanpa ini, cookie `rt` tidak ikut — dan `Set-Cookie` dari server pun diabaikan browser.
-- `janjiRefresh` menjamin refresh hanya dipanggil **satu kali** walau tiga request kena `401` berbarengan — refresh token sekali pakai tidak boleh ditukar dua kali.
+```ts
+// Mode httpOnly — client TIDAK menulis apa-apa.
+// Server yang menulis lewat header respons:
+//   Set-Cookie: rt=...; HttpOnly; Secure; SameSite=None
+```
 
-Access token sendiri cukup disimpan **di memori** (variabel biasa) — umurnya 15 menit, dan kalau hilang saat refresh halaman, `rt` di cookie siap menerbitkan yang baru.
+Nilai `rt` tidak pernah lewat tangan JavaScript — dia muncul langsung di penyimpanan browser.
+
+**2. Menukar refresh token**
+
+```ts
+// Mode biasa — dibaca JS, dikirim di body (segarkan di lib/auth.ts)
+const refreshToken = bacaCookie("token_refresh");
+fetch("/api/auth/refresh", {
+  method: "POST",
+  body: JSON.stringify({ refreshToken }),
+});
+```
+
+```ts
+// Mode httpOnly — tidak ada yang dibaca, tidak ada body (lib/api-cookie.ts)
+fetch("/api/auth/refresh", {
+  method: "POST",
+  credentials: "include", // browser sendiri yang menyelipkan rt
+});
+```
+
+**3. Menyimpan access token**
+
+```ts
+// Mode biasa — cookie (bertahan, tapi terbaca JS)
+document.cookie = `token_akses=${a}; max-age=900`;
+```
+
+```ts
+// Mode httpOnly — variabel biasa di memori (lib/api-cookie.ts)
+let accessToken: string | null = null; // hilang saat F5 — tidak apa, rt siap menerbitkan baru
+```
+
+**4. Logout**
+
+```ts
+// Mode biasa — kirim refresh token di body supaya server menghapusnya
+fetch("/api/auth/logout", {
+  method: "POST",
+  body: JSON.stringify({ refreshToken }),
+});
+```
+
+```ts
+// Mode httpOnly — tanpa body lagi; server yang mematikan cookienya:
+//   Set-Cookie: rt=; Max-Age=0
+```
+
+## Kode client versi httpOnly
+
+Buka `project/lib/api-cookie.ts` — `kirimRequest` versi mode ini. Kerangkanya persis `kirimRequest` materi utama; tiga baris yang diganti diberi tanda:
+
+```ts
+let accessToken: string | null = null; // ← BEDA: variabel memori, bukan cookie
+
+export async function kirimRequest(alamat: string, init?: RequestInit) {
+  const headers = {
+    ...init?.headers,
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    //     ↑ BEDA: dibaca dari memori — bukan bacaTokenAkses() dari cookie
+  };
+
+  let res = await fetch(`${API_URL}${alamat}`, {
+    ...init,
+    credentials: "include", // ← BEDA: izinkan cookie rt ikut terkirim
+    headers,
+  });
+
+  if (res.status === 401 && (await segarkan())) {
+    res = await fetch(`${API_URL}${alamat}`, {
+      ...init,
+      credentials: "include",
+      headers: { ...headers, Authorization: `Bearer ${accessToken}` },
+    });
+  }
+  return res;
+}
+```
+
+Tiga perubahan itu semua:
+
+1. **`accessToken` di memori** — variabel biasa, bukan cookie. Hilang saat `F5`? Tidak apa-apa — `rt` di cookie siap menerbitkan yang baru.
+2. **`credentials: "include"`** — memberi tahu fetch untuk membawa cookie lintas origin. Tanpa ini, cookie `rt` tidak ikut — dan `Set-Cookie` dari server pun diabaikan browser.
+3. **`segarkan()` tanpa body** — refresh token tidak dibaca dari mana-mana; browser sendiri yang menyelipkan `rt` saat fetch jalan.
+
+Satu tambahan pengaman yang belum ada di versi materi utama — `janjiRefresh`:
+
+```ts
+let janjiRefresh: Promise<boolean> | null = null;
+
+async function segarkan(): Promise<boolean> {
+  janjiRefresh ??= (async () => {
+    // ... fetch refresh ...
+  })().finally(() => {
+    janjiRefresh = null;
+  });
+  return janjiRefresh;
+}
+```
+
+Kalau tiga request kena `401` **berbarengan**, ketiganya menunggu janji yang sama — refresh dipanggil **satu kali** saja. Ini penting karena refresh token kita sekali pakai: ditukar dua kali, yang kedua pasti gagal.
 
 ## Kode sisi server
 

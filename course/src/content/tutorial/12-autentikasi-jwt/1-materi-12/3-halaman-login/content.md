@@ -58,30 +58,61 @@ async function kirimRequest(alamat: string, init?: RequestInit, sudahCobaLagi = 
 }
 ```
 
-`bacaTokenAkses()` dibaca dari cookie tepat sebelum request — token yang baru login langsung terpakai, dan `...init?.headers` mempertahankan header lain seperti `Content-Type`. Tiga baris `if (!token ...)` adalah pintu pertama menuju refresh: cookie `token_akses` umurnya sama dengan tokennya, jadi saat cookie itu habis — selama `token_refresh` masih ada — `segarkan()` menukar dulu **sebelum** request dikirim. Request tidak pernah berangkat tanpa identitas.
+`bacaTokenAkses()` dibaca dari cookie tepat sebelum request — token yang baru login langsung terpakai, dan `...init?.headers` mempertahankan header lain seperti `Content-Type`.
 
 ## Saat access token kedaluwarsa — alur a1 → a2 di kode
 
-Ingat alur di lesson pertama: `401` → tukar refresh token → ulangi request. Itu **pintu kedua** — untuk kasus token dikirim tapi ditolak server. Alur itu tinggal tiga baris di `kirimRequest`:
+Ingat alur di lesson pertama: `401` → tukar refresh token → ulangi request. Sekarang baca seluruh `kirimRequest` dengan nomor urut jalannya:
 
 ```ts
-if (res.status === 401 && !sudahCobaLagi && (await segarkan())) {
-  return kirimRequest(alamat, init, true);
-}
-if (res.status === 401) {
-  throw new Error("Sesi berakhir. Silakan login kembali.");
+async function kirimRequest(alamat, init, sudahCobaLagi = false) {
+  let token = bacaTokenAkses();                  // ① baca cookie akses
+  if (!token && (await segarkan())) {            // ② kosong? tukar DULUAN
+    token = bacaTokenAkses();
+  }
+  const res = await fetch(`${API_URL}${alamat}`, {
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (res.status === 401 && !sudahCobaLagi && (await segarkan())) {
+    return kirimRequest(alamat, init, true);     // ③ ditolak? tukar lalu ULANGI
+  }
+  if (res.status === 401) {
+    throw new Error("Sesi berakhir. Silakan login kembali.");
+  }
 }
 ```
 
-Dibaca pelan-pelan:
+Kapan tiap bagian jalan — tiga skenario:
 
-1. Request membawa `a1` → server menjawab `401` (kedaluwarsa).
-2. `segarkan()` berjalan — membaca `r1` dari cookie → `POST /api/auth/refresh` → sepasang `(a2, r2)` tersimpan.
-3. `kirimRequest` memanggil **dirinya sendiri** dengan `sudahCobaLagi = true` → request yang sama diulang, kini membawa `a2` → server menerima.
+| Skenario | Yang terjadi berurutan |
+| --- | --- |
+| Token masih hidup | ① dapat token → kirim → `200`. `segarkan()` tidak dipanggil sama sekali |
+| Cookie `token_akses` habis, `token_refresh` masih ada | ① kosong → ② `segarkan()` → `POST /api/auth/refresh` → token baru → kirim normal |
+| Token dikirim tapi server menolak `401` | kirim → `401` → ③ `segarkan()` → `kirimRequest` memanggil **dirinya sendiri** → request yang sama diulang dengan token baru → server menerima |
 
-Pengguna tidak melihat apa-apa — dari matanya, request biasa saja berhasil. `sudahCobaLagi` adalah rem: kalau setelah refresh server masih menjawab `401` (refresh token hangus/dihapus), loop berhenti dan error "Sesi berakhir" tampil lewat state `error` yang sudah ada — pengguna tahu harus login ulang.
+`segarkan()` yang dipanggil dua tempat itu adalah fungsi di `lib/auth.ts` — dialah yang benar-benar menelepon server:
 
-Jadi ada **dua pintu menuju refresh** di fungsi yang sama: token tidak ada → tukar duluan sebelum kirim; token ditolak `401` → tukar lalu ulangi. Dua-duanya berujung ke `segarkan()` yang sama.
+```ts
+export async function segarkan(): Promise<boolean> {
+  const refreshToken = bacaTokenRefresh();
+  if (!refreshToken) return false;                    // tidak ada r → gagal
+
+  const res = await fetch(`${API_URL}/api/auth/refresh`, {
+    method: "POST",
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (!res.ok) {
+    bersihkanSesi();                                  // r hangus → sesi selesai
+    return false;
+  }
+  simpanSesi(await res.json());                       // (a2, r2) tersimpan
+  return true;
+}
+```
+
+`sudahCobaLagi` adalah rem: kalau setelah refresh server masih menjawab `401` (refresh token hangus/dihapus), loop berhenti dan error "Sesi berakhir" tampil lewat state `error` yang sudah ada — pengguna tahu harus login ulang.
+
+Pengguna tidak melihat semua ini — dari matanya, request biasa saja berhasil. Jadi ada **dua pintu menuju refresh** di fungsi yang sama: token tidak ada → tukar duluan sebelum kirim; token ditolak `401` → tukar lalu ulangi. Dua-duanya berujung ke `segarkan()` yang sama.
 
 Ini bukti alur `(a1, r1)` → `(a2, r2)` benar-benar hidup di kode — bukan cuma diagram.
 
