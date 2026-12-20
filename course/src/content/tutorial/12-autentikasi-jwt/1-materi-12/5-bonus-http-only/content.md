@@ -34,6 +34,28 @@ Atributnya bermakna:
 - `Path=/api/auth` — cookie hanya terkirim ke endpoint auth, bukan ikut di semua request.
 - `Max-Age` — umur cookie, mengikuti umur refresh token (7 hari).
 
+## SameSite itu apa? — aturan kurir soal lintas situs
+
+Tiga atribut itu menjawab tiga pertanyaan berbeda. `HttpOnly` menjawab *"siapa boleh membaca isinya"* (bukan JavaScript). `Secure` menjawab *"surat ini boleh lewat jalan seperti apa"* (cuma HTTPS). `SameSite` menjawab pertanyaan ketiga: *"request dari situs mana yang boleh membawa cookie ini?"*
+
+"Situs" di sini adalah domain induknya. `namadomain.com` dan `api.namadomain.com` itu **satu situs** — subdomain tidak dihitung. Tapi `myapp.pages.dev` dan `api.run.app` adalah **dua situs** — seperti `localhost:3303` dan `nextjs-track-api.vercel.app` di latihan kita.
+
+Cookie selalu milik satu domain — `rt` milik domain API. Browser seperti kurir: tiap kali ada request berangkat, dia memutuskan surat ini ikut atau tidak. `SameSite` adalah aturannya:
+
+| Nilai | Aturan kurir |
+| --- | --- |
+| `Strict` | Hanya request dari situsnya sendiri — klik link dari situs lain pun tidak membawanya |
+| `Lax` | Request situs sendiri + klik link biasa (navigasi GET) — request `fetch` lintas situs tetap tidak membawanya |
+| `None` | Request dari situs mana pun boleh membawanya |
+
+Apa yang dilindungi? Serangan bernama **CSRF** — situs jahat menyuruh browser korban mengirim request palsu sambil membawa cookie korban. Bayangkan kamu sedang login, lalu membuka situs jahat; situs itu diam-diam memanggil API-mu. Kalau cookie-nya `None`, surat sah ikut terkirim atas nama gedung lain. `Strict`/`Lax` menutup celah itu di level browser — kurirnya menolak membawa.
+
+Lalu kenapa kita berani pakai `None`? Karena arsitektur memaksa: frontend dan API latihan tinggal di domain berbeda. Tanpa `None`, `rt` tidak akan pernah terkirim dan refresh tidak jalan. Dan `None` tidak boleh berdiri sendiri — harganya ditumpuk pertahanan lain: `Secure` (surat tak diintip di jalan), CORS daftar putih (hanya origin yang kita kenal boleh request credentials), dan rotasi refresh (token bekas ketahuan).
+
+:::tip{title="Aturan memilih"}
+Frontend dan backend satu domain → `Lax` atau `Strict`, paling aman. Beda domain seperti latihan ini → `None`, dan wajib `Secure` — browser memang menolak `SameSite=None` tanpa `Secure`.
+:::
+
 ## API kita: satu respons, dua mode
 
 Register dan login kita sekarang membalas **dua hal sekaligus**: sepasang token di body JSON (untuk mode materi utama), *dan* header `Set-Cookie: rt=...` yang sama (untuk mode httpOnly). Client boleh memilih gaya yang dipakai:
