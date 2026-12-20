@@ -82,7 +82,7 @@ Polanya persis `kirimRequest`: `401` → `segarkan()` → ulangi sekali. Jadi `/
 
 ## Tombol Keluar sekarang bekerja dua arah
 
-Di `todo-app.tsx`, baris atas kini menampilkan `"Masuk sebagai {nama}"` dan tombol **Keluar**:
+Di `todo-app.tsx`, baris atas kini menampilkan `"Masuk sebagai {nama}"`, tautan **Akun** (ke halaman `/akun` tadi), dan tombol **Keluar**:
 
 ```tsx
 onClick={async () => {

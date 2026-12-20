@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Tombol from "@/components/tombol";
 import { bacaNama, keluar } from "@/lib/auth";
 import { useEffect, useState } from "react";
@@ -38,15 +39,23 @@ export default function TodoApp() {
         <p className="text-sm text-slate-600">
           {nama ? `Masuk sebagai ${nama}` : ""}
         </p>
-        <Tombol
-          varian="netral"
-          onClick={async () => {
-            await keluar();
-            window.location.assign("/");
-          }}
-        >
-          Keluar
-        </Tombol>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/akun"
+            className="text-sm font-medium text-indigo-600 hover:underline"
+          >
+            Akun
+          </Link>
+          <Tombol
+            varian="netral"
+            onClick={async () => {
+              await keluar();
+              window.location.assign("/");
+            }}
+          >
+            Keluar
+          </Tombol>
+        </div>
       </div>
       <TodoForm saatTambah={tambahTodo} />
       <input
