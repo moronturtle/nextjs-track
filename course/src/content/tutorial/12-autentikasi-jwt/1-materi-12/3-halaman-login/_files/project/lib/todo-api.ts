@@ -17,7 +17,12 @@ async function kirimRequest(
   init?: RequestInit,
   sudahCobaLagi = false,
 ): Promise<Response> {
-  const token = bacaTokenAkses();
+  let token = bacaTokenAkses();
+  // Cookie akses boleh sudah habis — selama refresh token masih ada, tukar
+  // dulu supaya request jalan dengan token baru, bukan tanpa identitas.
+  if (!token && (await segarkan())) {
+    token = bacaTokenAkses();
+  }
   const res = await fetch(`${API_URL}${alamat}`, {
     ...init,
     headers: {
