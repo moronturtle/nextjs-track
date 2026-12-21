@@ -266,6 +266,10 @@ Dua yang patut dilihat lebih dekat:
 
 `keluar()` bekerja dua arah: menghapus cookie **dan** memberi tahu server untuk menghapus refresh token lewat `/api/auth/logout` — token yang sempat disalin siapa pun ikut mati.
 
+:::warning{title="Jujur: access token lama tetap hidup sampai exp"}
+Logout **tidak bisa mencabut** access token yang sudah beredar. JWT itu stateless — server tidak mencatat token yang pernah diterbitkan, jadi tidak ada yang bisa dihapus. Buktikan sendiri: logout lalu `GET /api/auth/me` dengan `a1` lama → masih `200`, sampai `exp`-nya tiba. Yang mati seketika cuma refresh token — `POST /refresh` dengan `r` bekas → `401`. Jadi sesi tidak mati instan, tapi **tidak bisa diperpanjang**: paling lama sisa umur access token (≤15 menit). Itulah alasan umurnya dibuat pendek. Sistem yang butuh cabut-instan menambah "daftar blokir" di server — dengan harga: setiap request jadi harus mengecek catatan, mengorbankan sebagian keuntungan stateless.
+:::
+
 :::warning{title="Catatan jujur soal cookie JavaScript"}
 Cookie yang ditulis `document.cookie` masih bisa dibaca script apa pun di halamanmu — soal ketahanan terhadap script jahat, **sama saja dengan localStorage**. Keunggulannya: formatnya standar (umur, path, SameSite) dan ini jalan menuju versi aman — cookie `httpOnly` yang di-set server dan tidak bisa disentuh JavaScript sama sekali. Itu dibahas di materi bonus.
 :::
