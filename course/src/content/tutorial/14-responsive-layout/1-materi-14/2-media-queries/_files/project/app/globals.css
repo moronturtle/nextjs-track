@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+.ringkasan-todo {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .ringkasan-todo {
+    display: block;
+  }
+}

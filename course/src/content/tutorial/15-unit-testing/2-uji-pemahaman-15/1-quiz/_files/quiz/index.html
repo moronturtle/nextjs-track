@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz — Unit Testing</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 2rem 1rem; background: #f1f5f9; color: #0f172a; font: 1rem/1.5 sans-serif; }
+      main { width: 100%; max-width: 40rem; margin: 0 auto; }
+      .pilihan { display: block; width: 100%; margin: .6rem 0; padding: .8rem 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: white; text-align: left; cursor: pointer; }
+      .pilihan:disabled { cursor: default; }
+      .benar { border-color: #0f766e; background: #ccfbf1; }
+      .salah { border-color: #be123c; background: #ffe4e6; }
+      #penjelasan { min-height: 3rem; margin-top: 1rem; }
+      #lanjut { display: none; margin-top: 1rem; padding: .7rem 1rem; border: 0; border-radius: .5rem; background: #0f766e; color: white; cursor: pointer; }
+      #lanjut.ada { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="progres"></p>
+      <h1 id="soal"></h1>
+      <div id="pilihan"></div>
+      <p id="penjelasan" aria-live="polite"></p>
+      <button id="lanjut" type="button">Lanjut</button>
+    </main>
+    <script>
+      const soal = [
+        {
+          tanya: "Apa yang diperiksa oleh unit test?",
+          pilihan: ["Satu bagian kecil program", "Seluruh website di semua browser", "Kecepatan jaringan internet"],
+          benar: 0,
+          alasan: "Unit test memeriksa satu fungsi atau komponen secara terpisah.",
+        },
+        {
+          tanya: "Apa tugas Vitest?",
+          pilihan: ["Menjalankan test dan melaporkan hasil", "Membuat desain halaman", "Mengirim aplikasi ke Vercel"],
+          benar: 0,
+          alasan: "Vitest mencari file test, menjalankannya, dan menunjukkan hasilnya.",
+        },
+        {
+          tanya: "Apa kegunaan jsdom pada test komponen?",
+          pilihan: ["Menyediakan halaman tiruan tanpa browser sungguhan", "Menghubungi API produksi", "Menyimpan data Todo"],
+          benar: 0,
+          alasan: "jsdom menyediakan document dan elemen halaman di lingkungan test.",
+        },
+        {
+          tanya: "Kenapa test TodoForm memakai fungsi tiruan?",
+          pilihan: ["Agar test tidak mengirim data ke API sungguhan", "Agar form tidak punya tombol", "Agar token login tidak kedaluwarsa"],
+          benar: 0,
+          alasan: "Fungsi tiruan mengganti fungsi API dan dapat diperiksa tanpa mengubah data server.",
+        },
+        {
+          tanya: "Perintah mana yang menjalankan test sekali?",
+          pilihan: ["npm run test", "npm run build", "npm run start"],
+          benar: 0,
+          alasan: "Script test di package.json menjalankan Vitest.",
+        },
+      ];
+      let nomor = 0;
+      let skor = 0;
+      let selesai = false;
+      const el = (id) => document.getElementById(id);
+      function tampilkan() {
+        const item = soal[nomor];
+        el("progres").textContent = `Soal ${nomor + 1} dari ${soal.length}`;
+        el("soal").textContent = item.tanya;
+        el("penjelasan").textContent = "";
+        el("lanjut").classList.remove("ada");
+        el("lanjut").textContent = "Soal berikutnya";
+        el("pilihan").replaceChildren(...item.pilihan.map((teks, index) => {
+          const tombol = document.createElement("button");
+          tombol.type = "button";
+          tombol.className = "pilihan";
+          tombol.textContent = teks;
+          tombol.addEventListener("click", () => jawab(index, tombol));
+          return tombol;
+        }));
+      }
+      function jawab(pilihan, tombolDipilih) {
+        const item = soal[nomor];
+        document.querySelectorAll(".pilihan").forEach((tombol) => { tombol.disabled = true; });
+        document.querySelectorAll(".pilihan")[item.benar].classList.add("benar");
+        if (pilihan === item.benar) {
+          skor++;
+          el("penjelasan").textContent = `Benar. ${item.alasan}`;
+        } else {
+          tombolDipilih.classList.add("salah");
+          el("penjelasan").textContent = `Belum tepat. ${item.alasan}`;
+        }
+        el("lanjut").textContent = nomor === soal.length - 1 ? "Lihat skor" : "Soal berikutnya";
+        el("lanjut").classList.add("ada");
+      }
+      el("lanjut").addEventListener("click", () => {
+        if (selesai) {
+          nomor = 0;
+          skor = 0;
+          selesai = false;
+          tampilkan();
+          return;
+        }
+        nomor++;
+        if (nomor < soal.length) tampilkan();
+        else {
+          selesai = true;
+          el("progres").textContent = "Quiz selesai";
+          el("soal").textContent = `Skor: ${skor}/${soal.length}`;
+          el("pilihan").replaceChildren();
+          el("penjelasan").textContent = "Lanjutkan ke tugas pertemuan 15.";
+          el("lanjut").textContent = "Ulangi Quiz";
+        }
+      });
+      tampilkan();
+    </script>
+  </body>
+</html>

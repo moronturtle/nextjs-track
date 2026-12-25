@@ -18,4 +18,4 @@ Ada **7 soal pilihan ganda** tentang OpenAPI, bagian-bagian dokumennya, dan Swag
 - Quiz langsung memberi tahu apakah jawabanmu tepat. Jika belum tepat, baca jawaban yang benar dan penjelasannya.
 - Setelah soal terakhir, lihat skor atau ulangi quiz.
 
-Setelah selesai, buka tugas dan lanjutkan project yang sama dari pertemuan sebelumnya.
+Setelah Quiz, lanjutkan ke pertemuan 14. Tidak ada tugas baru khusus pertemuan 13 karena dokumentasi API sudah digunakan dalam tugas-tugas sebelumnya.
